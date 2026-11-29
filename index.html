@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light" data-lang="bilingual">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>2027 深圳韦尔比耶音乐周 · Shenzhen Verbier Festival</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="top-spectrum" aria-hidden="true"></div>
+
+  <header class="site-header" id="siteHeader">
+    <div class="header-inner">
+      <div class="brand-row">
+        <div class="brand-title-group">
+          <span class="festival-badge">FEB 9 – 18, 2027 · 正月初四至十三</span>
+          <h1 class="brand-title">
+            <span class="zh-only">2027 深圳韦尔比耶音乐周</span>
+            <span class="en-only">2027 Shenzhen Verbier Festival</span>
+          </h1>
+        </div>
+
+        <div class="header-actions">
+          <div class="segmented-control" role="tablist" aria-label="视图切换">
+            <button class="seg-btn active" data-view="timeline" role="tab" aria-selected="true">
+              <span class="seg-icon">☰</span><span class="seg-label">日程</span>
+            </button>
+            <button class="seg-btn" data-view="matrix" role="tab" aria-selected="false">
+              <span class="seg-icon">▦</span><span class="seg-label">矩阵</span>
+            </button>
+            <button class="seg-btn" data-view="artists" role="tab" aria-selected="false">
+              <span class="seg-icon">♪</span><span class="seg-label">名家</span>
+            </button>
+          </div>
+
+          <button class="icon-pill" id="langToggle" title="切换中英文显示方式">
+            <span class="lang-dot"></span>
+            <span id="langToggleLabel">双语</span>
+          </button>
+
+          <button class="icon-pill icon-only" id="themeToggle" title="切换浅色/暗色模式" aria-label="切换主题">
+            <span id="themeIcon">🌙</span>
+          </button>
+
+          <button class="poster-cta" id="openPosterBtn">
+            <span class="cta-spark">✦</span>
+            <span>生成分享海报</span>
+          </button>
+        </div>
+      </div>
+
+      <nav class="calendar-strip" id="calendarStrip" aria-label="音乐周十日日历"></nav>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <section class="filter-toolbar" aria-label="多维筛选与搜索">
+      <div class="search-row">
+        <div class="search-field">
+          <span class="search-icon">⌕</span>
+          <input
+            type="search"
+            id="searchInput"
+            placeholder="搜索演奏家、作曲家、曲目或作品号（支持中/英文，如 Lugansky、王羽佳、Op.18、春天）..."
+            autocomplete="off"
+          />
+          <button class="clear-search hidden" id="clearSearchBtn" aria-label="清除搜索">✕</button>
+        </div>
+
+        <button class="wishlist-toggle" id="wishlistFilterBtn" aria-pressed="false">
+          <span>★</span>
+          <span>我的清单</span>
+          <span class="wishlist-count" id="wishlistCount">0</span>
+        </button>
+
+        <button class="reset-filters-btn hidden" id="resetFiltersBtn">
+          重置筛选
+        </button>
+      </div>
+
+      <div class="filter-strips">
+        <div class="filter-group" id="venueFilters">
+          <span class="filter-group-label">场地 Venue</span>
+          <div class="chip-scroll">
+            <button class="filter-chip active" data-filter="venue" data-value="all">全部 All</button>
+            <button class="filter-chip venue-coral" data-filter="venue" data-value="grand">
+              <i class="dot"></i>演奏大厅 Symphony Hall
+            </button>
+            <button class="filter-chip venue-teal" data-filter="venue" data-value="chamber">
+              <i class="dot"></i>小剧场 Chamber Hall
+            </button>
+            <button class="filter-chip venue-cobalt" data-filter="venue" data-value="antuoshan">
+              <i class="dot"></i>安托山 7F Antuoshan
+            </button>
+            <button class="filter-chip venue-rose" data-filter="venue" data-value="tbc">
+              <i class="dot"></i>盲盒加场 TBC
+            </button>
+          </div>
+        </div>
+
+        <div class="filter-group" id="periodFilters">
+          <span class="filter-group-label">时段 Time</span>
+          <div class="chip-scroll">
+            <button class="filter-chip active" data-filter="period" data-value="all">全部 All</button>
+            <button class="filter-chip" data-filter="period" data-value="morning">☀ 早场 11:00</button>
+            <button class="filter-chip" data-filter="period" data-value="afternoon">◐ 午场 14:30</button>
+            <button class="filter-chip" data-filter="period" data-value="evening">★ 晚场 19:30/20:00</button>
+            <button class="filter-chip" data-filter="period" data-value="latenight">☾ 午夜 22:30</button>
+          </div>
+        </div>
+
+        <div class="filter-group" id="tagFilters">
+          <span class="filter-group-label">乐器/编制 Focus</span>
+          <div class="chip-scroll">
+            <button class="filter-chip active" data-filter="tag" data-value="all">全部 All</button>
+            <button class="filter-chip" data-filter="tag" data-value="钢琴">钢琴 Piano</button>
+            <button class="filter-chip" data-filter="tag" data-value="小提琴">小提琴 Violin</button>
+            <button class="filter-chip" data-filter="tag" data-value="大提琴">大提琴 Cello</button>
+            <button class="filter-chip" data-filter="tag" data-value="中提琴">中提琴 Viola</button>
+            <button class="filter-chip" data-filter="tag" data-value="低音提琴">低音提琴 Bass</button>
+            <button class="filter-chip" data-filter="tag" data-value="管弦乐/室内乐团">乐团 VFCO</button>
+            <button class="filter-chip" data-filter="tag" data-value="室内乐重奏">室内乐 Chamber</button>
+            <button class="filter-chip" data-filter="tag" data-value="声乐/京剧">声乐/京剧 Vocal</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="active-artist-bar hidden" id="activeArtistBar">
+        <div class="active-artist-info">
+          <span class="active-artist-kicker">正在索引演奏家 · ARTIST INDEX</span>
+          <strong id="activeArtistName"></strong>
+        </div>
+        <div class="active-artist-actions">
+          <button class="mini-poster-btn" id="artistPosterBtn">✦ 生成TA的专属海报</button>
+          <button class="clear-artist-btn" id="clearArtistBtn">✕ 退出演奏家筛选</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="status-bar">
+      <div class="status-text" id="statusText">共 28 场演出 · 28 Concerts</div>
+      <div class="venue-legend">
+        <span class="legend-item"><i class="dot coral"></i>演奏大厅</span>
+        <span class="legend-item"><i class="dot teal"></i>小剧场</span>
+        <span class="legend-item"><i class="dot cobalt"></i>安托山7F</span>
+        <span class="legend-item"><i class="dot rose"></i>盲盒加场</span>
+      </div>
+    </div>
+
+    <section id="timelineView" class="view-section active"></section>
+    <section id="matrixView" class="view-section hidden"></section>
+    <section id="artistsView" class="view-section hidden"></section>
+  </main>
+
+  <div class="modal-backdrop hidden" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
+    <div class="modal-sheet">
+      <button class="modal-close" id="closeDetailModal" aria-label="关闭详情">✕</button>
+      <div id="detailModalContent"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="posterModal" role="dialog" aria-modal="true" aria-labelledby="posterModalTitle">
+    <div class="poster-modal-sheet">
+      <div class="poster-modal-header">
+        <div>
+          <span class="festival-badge">SOCIAL SHARE STUDIO</span>
+          <h2 id="posterModalTitle">生成音乐周分享海报</h2>
+        </div>
+        <button class="modal-close" id="closePosterModal" aria-label="关闭海报生成器">✕</button>
+      </div>
+
+      <div class="poster-studio-layout">
+        <div class="poster-controls">
+          <div class="control-block">
+            <label class="control-label">1. 选择海报内容 Content</label>
+            <div class="poster-preset-list" id="posterPresetList">
+              <button class="preset-btn active" data-preset="current">
+                <strong>当前筛选视图</strong>
+                <span id="currentPresetDesc">全部 28 场 / 按当前筛选导出</span>
+              </button>
+              <button class="preset-btn" data-preset="overview">
+                <strong>10日全景日历图</strong>
+                <span>一图看懂28场时空分布</span>
+              </button>
+              <button class="preset-btn" data-preset="piano">
+                <strong>钢琴大师巡礼 Piano</strong>
+                <span>王羽佳、卢甘斯基、巴巴扬等</span>
+              </button>
+              <button class="preset-btn" data-preset="evening">
+                <strong>晚间黄金场 Evening Gala</strong>
+                <span>19:30 / 20:00 协奏与交响夜</span>
+              </button>
+              <button class="preset-btn" data-preset="intimate">
+                <strong>独奏与秘境场 Intimate</strong>
+                <span>小剧场、安托山7F与午夜玫瑰</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="control-block">
+            <label class="control-label">2. 视觉风格 Style</label>
+            <div class="style-pills" id="posterStyleList">
+              <button class="style-pill active" data-style="aurora-dark">暗夜极光 Dark</button>
+              <button class="style-pill" data-style="ivory-editorial">晨光画报 Light</button>
+              <button class="style-pill" data-style="sunset-vibrant">节日霓虹 Vibrant</button>
+            </div>
+          </div>
+
+          <div class="control-block">
+            <label class="control-label">3. 画幅比例 Aspect Ratio</label>
+            <div class="style-pills" id="posterRatioList">
+              <button class="style-pill active" data-ratio="3:4">3:4 小红书/INS</button>
+              <button class="style-pill" data-ratio="9:16">9:16 朋友圈长图</button>
+              <button class="style-pill" data-ratio="1:1">1:1 方形图</button>
+            </div>
+          </div>
+
+          <button class="download-poster-btn" id="downloadPosterBtn">
+            ⬇ 保存高清 PNG 海报
+          </button>
+          <p class="poster-tip">高分辨率本地实时绘制，可直接保存分享至小红书、微博或微信朋友圈。</p>
+        </div>
+
+        <div class="poster-preview-pane">
+          <canvas id="posterCanvas"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <button class="back-to-top hidden" id="backToTopBtn" aria-label="返回顶部">↑</button>
+
+  <script src="data.js"></script>
+  <script src="poster.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
