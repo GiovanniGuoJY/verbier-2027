@@ -13,25 +13,29 @@
   }
 
   const state = {
-    view: "timeline",       // timeline | matrix | artists
-    lang: localStorage.getItem("vf_lang") || "bilingual", // bilingual | zh | en
+    view: "timeline",
     theme: localStorage.getItem("vf_theme") || "light",
     selectedDay: "all",
     venue: "all",
     period: "all",
     tag: "all",
-    artist: null,           // { zh, en }
+    artist: null,
     search: "",
     wishlistOnly: false,
     sharedList: parseSharedListFromURL(),
     wishlist: new Set(JSON.parse(localStorage.getItem("vf_wishlist") || "[]")),
     expandedPrograms: new Set(),
+    expandedArtists: new Set(),
+    calCollapsed: false,
+    calManualOverride: false,
     posterPreset: "current",
     posterStyle: "ivory-editorial"
   };
 
   // DOM References
   const htmlEl = document.documentElement;
+  const siteHeader = document.getElementById("siteHeader");
+  const calToggleBtn = document.getElementById("calToggleBtn");
   const calendarStrip = document.getElementById("calendarStrip");
   const timelineView = document.getElementById("timelineView");
   const matrixView = document.getElementById("matrixView");
@@ -44,8 +48,6 @@
   const resetFiltersBtn = document.getElementById("resetFiltersBtn");
   const activeArtistBar = document.getElementById("activeArtistBar");
   const activeArtistName = document.getElementById("activeArtistName");
-  const langToggle = document.getElementById("langToggle");
-  const langToggleLabel = document.getElementById("langToggleLabel");
   const themeToggle = document.getElementById("themeToggle");
   const themeIcon = document.getElementById("themeIcon");
   const detailModal = document.getElementById("detailModal");
@@ -62,12 +64,10 @@
     themeIcon.textContent = theme === "dark" ? "☀️" : "🌙";
   }
 
-  function applyLang(lang) {
-    state.lang = lang;
-    htmlEl.setAttribute("data-lang", lang);
-    localStorage.setItem("vf_lang", lang);
-    const labels = { bilingual: "双语", zh: "中文", en: "EN" };
-    langToggleLabel.textContent = labels[lang] || "双语";
+  function setCalendarCollapsed(collapsed) {
+    state.calCollapsed = collapsed;
+    if (siteHeader) siteHeader.classList.toggle("cal-collapsed", collapsed);
+    if (calToggleBtn) calToggleBtn.setAttribute("aria-expanded", String(!collapsed));
   }
 
   function saveWishlist() {
@@ -91,8 +91,8 @@
       const haystack = [
         c.titleZh, c.titleEn,
         DATA.venues[c.venue].zh, DATA.venues[c.venue].en,
-        ...c.artists.map(a => `${a.zh} ${a.en} ${a.roleZh} ${a.roleEn}`),
-        ...c.program.map(p => p.intermission ? "" : `${p.composerZh} ${p.composerEn} ${p.workZh} ${p.workEn} ${p.noteZh || ""} ${p.noteEn || ""}`)
+        ...c.artists.map(a => `${a.zh} ${a.en} ${a.roleZh}`),
+        ...c.program.map(p => p.intermission ? "" : `${p.composerZh} ${p.composerEn} ${p.workZh} ${p.workEn} ${p.noteZh || ""}`)
       ].join(" ").toLowerCase();
       if (!haystack.includes(q)) return false;
     }
@@ -117,42 +117,31 @@
 
   function getFilterSummary() {
     if (state.artist) {
-      return { zh: `${state.artist.zh} · 音乐周全日程`, en: `${state.artist.en} — Festival Schedule` };
+      return { zh: `${state.artist.zh} · 音乐周全日程` };
     }
     if (state.wishlistOnly) {
-      return { zh: "我的观演清单", en: "My Personal Festival Wishlist" };
+      return { zh: "我的观演清单" };
     }
     const partsZh = [];
-    const partsEn = [];
     if (state.selectedDay !== "all") {
       const d = DATA.days.find(x => x.date === state.selectedDay);
-      if (d) { partsZh.push(`${d.label} ${d.weekdayZh}`); partsEn.push(`${d.label} ${d.weekdayEn}`); }
+      if (d) partsZh.push(`${d.label} ${d.weekdayZh}`);
     }
-    if (state.venue !== "all") {
-      partsZh.push(DATA.venues[state.venue].shortZh);
-      partsEn.push(DATA.venues[state.venue].shortEn);
-    }
+    if (state.venue !== "all") partsZh.push(DATA.venues[state.venue].shortZh);
     if (state.period !== "all") {
       const pMap = {
-        morning: ["早场 11:00", "Morning 11:00"],
-        afternoon: ["午场 14:30", "Afternoon 14:30"],
-        evening: ["晚间黄金场", "Evening Gala"],
-        latenight: ["午夜加场", "Late Night"]
+        morning: "早场 11:00",
+        afternoon: "午场 14:30",
+        evening: "晚间黄金场",
+        latenight: "午夜加场"
       };
-      partsZh.push(pMap[state.period][0]);
-      partsEn.push(pMap[state.period][1]);
+      partsZh.push(pMap[state.period]);
     }
-    if (state.tag !== "all") {
-      partsZh.push(`${state.tag}精选`);
-      partsEn.push(`${state.tag} Focus`);
-    }
-    if (partsZh.length === 0) {
-      return { zh: "2027 深圳韦尔比耶音乐周", en: "2027 Shenzhen Verbier Festival" };
-    }
-    return { zh: partsZh.join(" · "), en: partsEn.join(" · ") };
+    if (state.tag !== "all") partsZh.push(`${state.tag}精选`);
+    if (partsZh.length === 0) return { zh: "2027 深圳韦尔比耶音乐周" };
+    return { zh: partsZh.join(" · ") };
   }
 
-  // Render Top 10-Day Interactive Calendar Strip
   function renderCalendarStrip() {
     const totalMatch = DATA.concerts.filter(c => matchesFilters(c, true)).length;
     let html = `
@@ -161,7 +150,7 @@
           <span class="cal-date">全部</span>
           <span class="cal-count">${totalMatch}</span>
         </div>
-        <span class="cal-sub">10 Days · 十日</span>
+        <span class="cal-sub">十日全部</span>
         <div class="cal-dots">
           <span class="cal-dot-bar coral"></span>
           <span class="cal-dot-bar teal"></span>
@@ -202,19 +191,18 @@
     let html = `<ul class="program-list">`;
     items.forEach(item => {
       if (item.intermission) {
-        html += `<li class="program-intermission"><span>中场休息 · INTERMISSION</span></li>`;
+        html += `<li class="program-intermission"><span>中场休息</span></li>`;
         return;
       }
       html += `
         <li class="program-item">
-          <div class="program-line zh-inline">
+          <div class="program-line">
             <span class="program-composer">${item.composerZh}：</span>
             <span class="program-work">${item.workZh}</span>
             ${item.noteZh ? `<span class="program-note">（${item.noteZh}）</span>` : ""}
           </div>
-          <div class="program-en en-inline">
+          <div class="program-en">
             <span>${item.composerEn}: ${item.workEn}</span>
-            ${item.noteEn ? `<span class="program-note"> (${item.noteEn})</span>` : ""}
           </div>
         </li>
       `;
@@ -236,20 +224,26 @@
     const venue = DATA.venues[c.venue];
     const isStarred = state.wishlist.has(c.id);
     const periodLabels = {
-      morning: "早场 Matinee",
-      afternoon: "午场 Afternoon",
-      evening: "晚场 Evening",
-      latenight: "午夜 Late Night"
+      morning: "早场",
+      afternoon: "午场",
+      evening: "晚场",
+      latenight: "午夜"
     };
 
-    const artistsHtml = c.artists.map(a => `
+    const artistsExpanded = forceFullProgram || state.expandedArtists.has(c.id) || c.artists.length <= 4;
+    const visibleArtists = artistsExpanded ? c.artists : c.artists.slice(0, 4);
+    const artistsHtml = visibleArtists.map(a => `
       <button class="artist-token" data-artist-zh="${a.zh}" data-artist-en="${a.en}" title="点击筛选该演奏家的全部场次">
-        <span class="artist-role zh-inline">${a.roleZh}</span>
-        <span class="artist-role en-inline">${a.roleEn}</span>
-        <strong class="zh-inline">${a.zh}</strong>
-        <span class="artist-name-en en-inline">${a.en}</span>
+        <span class="artist-role">${a.roleZh}</span>
+        <strong>${a.zh}</strong>
       </button>
     `).join("");
+
+    const artistsToggleHtml = !forceFullProgram && c.artists.length > 4
+      ? `<button class="artists-toggle-btn" data-expand-artists="${c.id}">
+           ${artistsExpanded ? "收起阵容" : `+ 全部 ${c.artists.length} 位`}
+         </button>`
+      : "";
 
     return `
       <article class="concert-row venue-${venue.color}" id="concert-${c.id}">
@@ -258,29 +252,22 @@
             <span class="concert-time">${c.time}</span>
             <span class="period-tag">${periodLabels[c.period]}</span>
           </div>
-          <div class="venue-label ${venue.color}">
-            <span class="zh-inline">${venue.zh}</span>
-            <span class="en-inline">${venue.en}</span>
-          </div>
-          <div class="concert-duration">
-            <span class="zh-inline">${c.durationZh}</span>
-            <span class="en-inline">${c.durationEn}</span>
-          </div>
+          <div class="venue-label ${venue.color}">${venue.zh}</div>
+          <div class="concert-duration">${c.durationZh}</div>
           <div class="concert-prices">¥ ${c.prices}</div>
         </div>
 
         <div class="concert-main">
           <div class="concert-title-bar">
             <div class="concert-titles">
-              <h3 class="concert-title-primary zh-inline">${c.titleZh}</h3>
-              <div class="concert-title-secondary en-inline">${c.titleEn}</div>
+              <h3 class="concert-title-primary">${c.titleZh}</h3>
             </div>
             <button class="star-btn ${isStarred ? "starred" : ""}" data-star="${c.id}" aria-label="加入我的观演清单" title="${isStarred ? "移出清单" : "加入清单"}">
               ${isStarred ? "★" : "☆"}
             </button>
           </div>
 
-          <div class="artists-flow">${artistsHtml}</div>
+          <div class="artists-flow">${artistsHtml}${artistsToggleHtml}</div>
           ${formatProgramHTML(c, forceFullProgram)}
         </div>
       </article>
@@ -308,10 +295,10 @@
           <div class="day-header">
             <div class="day-header-left">
               <span class="day-num">${day.label}</span>
-              <span class="day-meta">2027年2月${parseInt(day.label.split(".")[1], 10)}日 · ${day.weekdayZh} ${day.weekdayEn}</span>
+              <span class="day-meta">2027年2月${parseInt(day.label.split(".")[1], 10)}日 · ${day.weekdayZh}</span>
               <span class="day-lunar">${day.lunar}</span>
             </div>
-            <span class="day-count">${list.length} 场演出 · ${list.length} Concerts</span>
+            <span class="day-count">${list.length} 场演出</span>
           </div>
           ${list.map(c => renderConcertRow(c)).join("")}
         </section>
@@ -381,7 +368,7 @@
         entry.count += 1;
       });
     });
-    return Array.from(map.values()).sort((a, b) => b.count - a.count || a.en.localeCompare(b.en));
+    return Array.from(map.values()).sort((a, b) => b.count - a.count || a.zh.localeCompare(b.zh, "zh-CN"));
   }
 
   function renderArtistsDirectory() {
@@ -392,7 +379,6 @@
           <button class="artist-directory-row" data-artist-zh="${a.zh}" data-artist-en="${a.en}">
             <div class="artist-dir-main">
               <span class="artist-dir-zh">${a.zh}</span>
-              <span class="artist-dir-en">${a.en}</span>
               <span class="artist-dir-role">${Array.from(a.roles).join(" / ")}</span>
             </div>
             <span class="artist-dir-count">${a.count} 场</span>
@@ -406,7 +392,6 @@
   function render() {
     const filtered = getFilteredConcerts();
 
-    // Update UI controls state
     resetFiltersBtn.classList.toggle("hidden", !hasActiveFilters());
     clearSearchBtn.classList.toggle("hidden", state.search.trim() === "");
     wishlistFilterBtn.classList.toggle("active", state.wishlistOnly);
@@ -415,13 +400,13 @@
 
     if (state.artist) {
       activeArtistBar.classList.remove("hidden");
-      activeArtistName.textContent = `${state.artist.zh} · ${state.artist.en}（${filtered.length} 场）`;
+      activeArtistName.textContent = `${state.artist.zh}（${filtered.length} 场）`;
     } else {
       activeArtistBar.classList.add("hidden");
     }
 
     const summary = getFilterSummary();
-    statusText.textContent = `${summary.zh} · 共 ${filtered.length} 场演出 (${filtered.length} Concerts)`;
+    statusText.textContent = `${summary.zh} · 共 ${filtered.length} 场演出`;
     currentPresetDesc.textContent = `${summary.zh}（${filtered.length} 场）`;
     const wishlistPresetDesc = document.getElementById("wishlistPresetDesc");
     const shareWishlistNum = document.getElementById("shareWishlistNum");
@@ -515,11 +500,12 @@
     applyTheme(state.theme === "dark" ? "light" : "dark");
   });
 
-  langToggle.addEventListener("click", () => {
-    const order = ["bilingual", "zh", "en"];
-    const next = order[(order.indexOf(state.lang) + 1) % order.length];
-    applyLang(next);
-  });
+  if (calToggleBtn) {
+    calToggleBtn.addEventListener("click", () => {
+      state.calManualOverride = true;
+      setCalendarCollapsed(!state.calCollapsed);
+    });
+  }
 
   document.querySelectorAll(".seg-btn").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -600,7 +586,6 @@
 
   document.getElementById("artistPosterBtn").addEventListener("click", () => openPosterModal("current"));
 
-  // Delegated clicks inside views & detail modal
   document.addEventListener("click", e => {
     const starBtn = e.target.closest("[data-star]");
     if (starBtn) {
@@ -608,6 +593,15 @@
       if (state.wishlist.has(id)) state.wishlist.delete(id);
       else state.wishlist.add(id);
       saveWishlist();
+      render();
+      return;
+    }
+
+    const expandArtistsBtn = e.target.closest("[data-expand-artists]");
+    if (expandArtistsBtn) {
+      const id = expandArtistsBtn.dataset.expandArtists;
+      if (state.expandedArtists.has(id)) state.expandedArtists.delete(id);
+      else state.expandedArtists.add(id);
       render();
       return;
     }
@@ -638,7 +632,6 @@
     }
   });
 
-  // Modals
   document.getElementById("closeDetailModal").addEventListener("click", () => detailModal.classList.add("hidden"));
   detailModal.addEventListener("click", e => { if (e.target === detailModal) detailModal.classList.add("hidden"); });
 
@@ -723,8 +716,17 @@
     link.click();
   });
 
+  // Smart sticky header calendar auto-collapse on scroll
   window.addEventListener("scroll", () => {
-    backToTopBtn.classList.toggle("hidden", window.scrollY < 420);
+    const sy = window.scrollY;
+    backToTopBtn.classList.toggle("hidden", sy < 420);
+    if (!state.calManualOverride) {
+      if (sy > 90 && !state.calCollapsed) setCalendarCollapsed(true);
+      else if (sy <= 30 && state.calCollapsed) setCalendarCollapsed(false);
+    } else if (sy <= 10) {
+      state.calManualOverride = false;
+      setCalendarCollapsed(false);
+    }
   });
   backToTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
 
@@ -755,7 +757,6 @@
 
   // Initialize
   applyTheme(state.theme);
-  applyLang(state.lang);
   saveWishlist();
   render();
 })();

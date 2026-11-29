@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="light" data-lang="bilingual">
+<html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>2027 深圳韦尔比耶音乐周 · Shenzhen Verbier Festival</title>
+  <title>2027 深圳韦尔比耶音乐周</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -13,14 +13,16 @@
     <div class="header-inner">
       <div class="brand-row">
         <div class="brand-title-group">
-          <span class="festival-badge">FEB 9 – 18, 2027 · 正月初四至十三</span>
-          <h1 class="brand-title">
-            <span class="zh-only">2027 深圳韦尔比耶音乐周</span>
-            <span class="en-only">2027 Shenzhen Verbier Festival</span>
-          </h1>
+          <span class="festival-badge">2027.02.09 – 02.18 · 正月初四至十三</span>
+          <h1 class="brand-title">2027 深圳韦尔比耶音乐周</h1>
         </div>
 
         <div class="header-actions">
+          <button class="icon-pill cal-collapse-btn" id="calToggleBtn" title="展开或收起十日日历" aria-expanded="true">
+            <span>📅</span>
+            <span class="cal-toggle-text">日历</span>
+          </button>
+
           <div class="segmented-control" role="tablist" aria-label="视图切换">
             <button class="seg-btn active" data-view="timeline" role="tab" aria-selected="true">
               <span class="seg-icon">☰</span><span class="seg-label">日程</span>
@@ -33,18 +35,13 @@
             </button>
           </div>
 
-          <button class="icon-pill" id="langToggle" title="切换中英文显示方式">
-            <span class="lang-dot"></span>
-            <span id="langToggleLabel">双语</span>
-          </button>
-
           <button class="icon-pill icon-only" id="themeToggle" title="切换浅色/暗色模式" aria-label="切换主题">
             <span id="themeIcon">🌙</span>
           </button>
 
           <button class="poster-cta" id="openPosterBtn">
             <span class="cta-spark">✦</span>
-            <span>分享 / 海报</span>
+            <span class="poster-cta-text">分享/海报</span>
           </button>
         </div>
       </div>
@@ -89,32 +86,32 @@
       <div class="filter-sheet-backdrop hidden" id="filterSheetBackdrop"></div>
       <div class="filter-strips" id="filterStrips">
         <div class="filter-sheet-header">
-          <strong>筛选场地、时段与乐器 · Filters</strong>
+          <strong>筛选场地、时段与乐器</strong>
           <button class="filter-sheet-done" id="filterSheetDoneBtn">完成</button>
         </div>
         <div class="filter-group" id="venueFilters">
-          <span class="filter-group-label">场地 Venue</span>
+          <span class="filter-group-label">场地</span>
           <div class="chip-scroll">
-            <button class="filter-chip active" data-filter="venue" data-value="all">全部 All</button>
+            <button class="filter-chip active" data-filter="venue" data-value="all">全部</button>
             <button class="filter-chip venue-coral" data-filter="venue" data-value="grand">
-              <i class="dot"></i>演奏大厅 Symphony Hall
+              <i class="dot"></i>深圳音乐厅演奏大厅
             </button>
             <button class="filter-chip venue-teal" data-filter="venue" data-value="chamber">
-              <i class="dot"></i>小剧场 Chamber Hall
+              <i class="dot"></i>深圳音乐厅小剧场
             </button>
             <button class="filter-chip venue-cobalt" data-filter="venue" data-value="antuoshan">
-              <i class="dot"></i>安托山 7F Antuoshan
+              <i class="dot"></i>安托山 7F 音乐厅
             </button>
             <button class="filter-chip venue-rose" data-filter="venue" data-value="tbc">
-              <i class="dot"></i>盲盒加场 TBC
+              <i class="dot"></i>盲盒加场
             </button>
           </div>
         </div>
 
         <div class="filter-group" id="periodFilters">
-          <span class="filter-group-label">时段 Time</span>
+          <span class="filter-group-label">时段</span>
           <div class="chip-scroll">
-            <button class="filter-chip active" data-filter="period" data-value="all">全部 All</button>
+            <button class="filter-chip active" data-filter="period" data-value="all">全部</button>
             <button class="filter-chip" data-filter="period" data-value="morning">☀ 早场 11:00</button>
             <button class="filter-chip" data-filter="period" data-value="afternoon">◐ 午场 14:30</button>
             <button class="filter-chip" data-filter="period" data-value="evening">★ 晚场 19:30/20:00</button>
@@ -123,17 +120,17 @@
         </div>
 
         <div class="filter-group" id="tagFilters">
-          <span class="filter-group-label">乐器/编制 Focus</span>
+          <span class="filter-group-label">乐器/编制</span>
           <div class="chip-scroll">
-            <button class="filter-chip active" data-filter="tag" data-value="all">全部 All</button>
-            <button class="filter-chip" data-filter="tag" data-value="钢琴">钢琴 Piano</button>
-            <button class="filter-chip" data-filter="tag" data-value="小提琴">小提琴 Violin</button>
-            <button class="filter-chip" data-filter="tag" data-value="大提琴">大提琴 Cello</button>
-            <button class="filter-chip" data-filter="tag" data-value="中提琴">中提琴 Viola</button>
-            <button class="filter-chip" data-filter="tag" data-value="低音提琴">低音提琴 Bass</button>
-            <button class="filter-chip" data-filter="tag" data-value="管弦乐/室内乐团">乐团 VFCO</button>
-            <button class="filter-chip" data-filter="tag" data-value="室内乐重奏">室内乐 Chamber</button>
-            <button class="filter-chip" data-filter="tag" data-value="声乐/京剧">声乐/京剧 Vocal</button>
+            <button class="filter-chip active" data-filter="tag" data-value="all">全部</button>
+            <button class="filter-chip" data-filter="tag" data-value="钢琴">钢琴</button>
+            <button class="filter-chip" data-filter="tag" data-value="小提琴">小提琴</button>
+            <button class="filter-chip" data-filter="tag" data-value="大提琴">大提琴</button>
+            <button class="filter-chip" data-filter="tag" data-value="中提琴">中提琴</button>
+            <button class="filter-chip" data-filter="tag" data-value="低音提琴">低音提琴</button>
+            <button class="filter-chip" data-filter="tag" data-value="管弦乐/室内乐团">室内乐团</button>
+            <button class="filter-chip" data-filter="tag" data-value="室内乐重奏">室内乐重奏</button>
+            <button class="filter-chip" data-filter="tag" data-value="声乐/京剧">声乐/京剧</button>
           </div>
         </div>
       </div>

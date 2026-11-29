@@ -86,10 +86,9 @@ window.PosterStudio = (() => {
     blocks.push({ type: "meta", lines: metaLines, lineH: 38 });
     h += metaLines.length * 38 + 4;
 
-    // 2. Concert Title (Smaller, secondary, wrapped completely!)
-    const titleText = `${c.titleZh} · ${c.titleEn}`;
+    // 2. Concert Title (Smaller, secondary, Chinese only, wrapped completely!)
     ctx.font = "500 20px 'Noto Sans SC', Inter, sans-serif";
-    const titleLines = wrapText(ctx, titleText, maxTextW);
+    const titleLines = wrapText(ctx, c.titleZh, maxTextW);
     blocks.push({ type: "title", lines: titleLines, lineH: 28 });
     h += titleLines.length * 28 + 8;
 
@@ -102,7 +101,7 @@ window.PosterStudio = (() => {
     blocks.push({ type: "artists", lines: artistLines, lineH: 30 });
     h += artistLines.length * 30 + 12;
 
-    // 4. Complete Repertoire (Every single piece, wrapped completely!)
+    // 4. Complete Repertoire (Every single piece, bilingual Composer & Work!)
     c.program.forEach(p => {
       if (p.intermission) {
         blocks.push({ type: "intermission" });
@@ -173,22 +172,18 @@ window.PosterStudio = (() => {
     const mCtx = canvas.getContext("2d");
 
     let titleZh = "2027 深圳韦尔比耶音乐周";
-    let titleEn = "2027 Shenzhen Verbier Festival";
-    let subtitle = `2027.02.09 – 02.18 · 共 ${targetConcerts.length} 场演出`;
+    let subtitle = `2027年2月9日 – 2月18日（正月初四至十三） · 共 ${targetConcerts.length} 场演出`;
 
     if (preset === "wishlist") {
       titleZh = "我的观演清单 · 选定场次";
-      titleEn = "My Selected Verbier Festival Programme";
-      subtitle = `共 ${targetConcerts.length} 场演出 · 2027.02.09 – 02.18`;
     } else if (filterSummary && filterSummary.zh !== "2027 深圳韦尔比耶音乐周") {
       titleZh = filterSummary.zh;
-      titleEn = filterSummary.en;
     }
 
     // Measure header
     mCtx.font = "700 48px 'Noto Sans SC', Inter, sans-serif";
     const headerTitleLines = wrapText(mCtx, titleZh, w - pad * 2);
-    const headerH = 92 + headerTitleLines.length * 60 + 92;
+    const headerH = 92 + headerTitleLines.length * 60 + 56;
 
     // Measure all concerts
     const layouts = targetConcerts.map(c => layoutConcert(mCtx, c, maxTextW, data.days, data.venues));
@@ -208,8 +203,8 @@ window.PosterStudio = (() => {
 
     // Draw Header
     ctx.fillStyle = pal.venues.grand;
-    ctx.font = "700 22px Inter, 'Noto Sans SC', sans-serif";
-    ctx.fillText("2027 SHENZHEN VERBIER FESTIVAL · FEB 9–18", pad, 76);
+    ctx.font = "700 22px 'Noto Sans SC', Inter, sans-serif";
+    ctx.fillText("2027 深圳韦尔比耶音乐周 · 曲目清单", pad, 76);
 
     let y = 136;
     ctx.fillStyle = pal.ink;
@@ -219,19 +214,15 @@ window.PosterStudio = (() => {
       y += 60;
     });
 
-    ctx.fillStyle = pal.inkSub;
-    ctx.font = "italic 600 28px Georgia, 'Noto Sans SC', serif";
-    ctx.fillText(titleEn, pad, y);
-
     ctx.fillStyle = pal.inkMuted;
-    ctx.font = "500 22px Inter, 'Noto Sans SC', sans-serif";
-    ctx.fillText(subtitle, pad, y + 36);
+    ctx.font = "500 22px 'Noto Sans SC', Inter, sans-serif";
+    ctx.fillText(subtitle, pad, y + 6);
 
     ctx.strokeStyle = pal.hairline;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(pad, y + 60);
-    ctx.lineTo(w - pad, y + 60);
+    ctx.moveTo(pad, y + 32);
+    ctx.lineTo(w - pad, y + 32);
     ctx.stroke();
 
     let curY = headerH;
