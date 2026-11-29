@@ -3,10 +3,19 @@
 (() => {
   const DATA = window.VERBIER_DATA;
 
+  function parseSharedListFromURL() {
+    const params = new URLSearchParams(window.location.search);
+    const raw = params.get("list");
+    if (!raw) return null;
+    const validIds = new Set(DATA.concerts.map(c => c.id));
+    const ids = raw.split(",").map(s => s.trim()).filter(id => validIds.has(id));
+    return ids.length > 0 ? new Set(ids) : null;
+  }
+
   const state = {
     view: "timeline",       // timeline | matrix | artists
     lang: localStorage.getItem("vf_lang") || "bilingual", // bilingual | zh | en
-    theme: localStorage.getItem("vf_theme") || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"),
+    theme: localStorage.getItem("vf_theme") || "light",
     selectedDay: "all",
     venue: "all",
     period: "all",
@@ -14,11 +23,11 @@
     artist: null,           // { zh, en }
     search: "",
     wishlistOnly: false,
+    sharedList: parseSharedListFromURL(),
     wishlist: new Set(JSON.parse(localStorage.getItem("vf_wishlist") || "[]")),
     expandedPrograms: new Set(),
     posterPreset: "current",
-    posterStyle: "aurora-dark",
-    posterRatio: "3:4"
+    posterStyle: "ivory-editorial"
   };
 
   // DOM References
@@ -67,6 +76,7 @@
   }
 
   function matchesFilters(c, ignoreDay = false) {
+    if (state.sharedList && !state.sharedList.has(c.id)) return false;
     if (!ignoreDay && state.selectedDay !== "all" && c.date !== state.selectedDay) return false;
     if (state.venue !== "all" && c.venue !== state.venue) return false;
     if (state.period !== "all" && c.period !== state.period) return false;
@@ -413,6 +423,42 @@
     const summary = getFilterSummary();
     statusText.textContent = `${summary.zh} · 共 ${filtered.length} 场演出 (${filtered.length} Concerts)`;
     currentPresetDesc.textContent = `${summary.zh}（${filtered.length} 场）`;
+    const wishlistPresetDesc = document.getElementById("wishlistPresetDesc");
+    const shareWishlistNum = document.getElementById("shareWishlistNum");
+    const shareCurrentNum = document.getElementById("shareCurrentNum");
+    if (wishlistPresetDesc) wishlistPresetDesc.textContent = state.wishlist.size > 0 ? `已收藏 ${state.wishlist.size} 场演出` : "尚未收藏场次";
+    if (shareWishlistNum) shareWishlistNum.textContent = state.wishlist.size;
+    if (shareCurrentNum) shareCurrentNum.textContent = filtered.length;
+
+    const sharedBanner = document.getElementById("sharedBanner");
+    const sharedBannerText = document.getElementById("sharedBannerText");
+    if (sharedBanner && sharedBannerText) {
+      sharedBanner.classList.toggle("hidden", !state.sharedList);
+      if (state.sharedList) {
+        sharedBannerText.textContent = `好友选定了 ${state.sharedList.size} 场演出，可核对下方全部曲目与票价`;
+      }
+    }
+
+    const activeFilterCount = (state.venue !== "all" ? 1 : 0) + (state.period !== "all" ? 1 : 0) + (state.tag !== "all" ? 1 : 0);
+    const mobileFilterBtn = document.getElementById("mobileFilterBtn");
+    const mobileFilterBadge = document.getElementById("mobileFilterBadge");
+    const activeChipsMobile = document.getElementById("activeChipsMobile");
+    if (mobileFilterBtn && mobileFilterBadge) {
+      mobileFilterBtn.classList.toggle("has-active", activeFilterCount > 0);
+      mobileFilterBadge.classList.toggle("hidden", activeFilterCount === 0);
+      mobileFilterBadge.textContent = String(activeFilterCount);
+    }
+    if (activeChipsMobile) {
+      const chips = [];
+      if (state.venue !== "all") chips.push({ type: "venue", label: `${DATA.venues[state.venue].shortZh} ✕` });
+      if (state.period !== "all") {
+        const pLabels = { morning: "早场 11:00", afternoon: "午场 14:30", evening: "晚场 19:30/20:00", latenight: "午夜 22:30" };
+        chips.push({ type: "period", label: `${pLabels[state.period]} ✕` });
+      }
+      if (state.tag !== "all") chips.push({ type: "tag", label: `${state.tag} ✕` });
+      activeChipsMobile.classList.toggle("hidden", chips.length === 0);
+      activeChipsMobile.innerHTML = chips.map(ch => `<button class="active-chip-pill" data-clear-filter="${ch.type}">${ch.label}</button>`).join("");
+    }
 
     renderCalendarStrip();
 
@@ -440,12 +486,14 @@
 
   function renderPosterPreview() {
     const filtered = getFilteredConcerts();
+    const targetConcerts = state.posterPreset === "wishlist"
+      ? DATA.concerts.filter(c => state.wishlist.has(c.id))
+      : filtered;
     window.PosterStudio.render({
       canvas: posterCanvas,
       preset: state.posterPreset,
       style: state.posterStyle,
-      ratio: state.posterRatio,
-      filteredConcerts: filtered,
+      targetConcerts,
       filterSummary: getFilterSummary(),
       data: DATA
     });
@@ -614,17 +662,62 @@
     });
   });
 
-  document.querySelectorAll("#posterRatioList .style-pill").forEach(btn => {
-    btn.addEventListener("click", () => {
-      state.posterRatio = btn.dataset.ratio;
-      document.querySelectorAll("#posterRatioList .style-pill").forEach(b => b.classList.toggle("active", b === btn));
-      renderPosterPreview();
+  function copyShareLink(ids, feedbackMsg) {
+    const feedbackEl = document.getElementById("shareLinkFeedback");
+    if (ids.length === 0) {
+      if (feedbackEl) feedbackEl.textContent = "还没有选定或收藏任何场次，请先点击演出右上角的 ☆ 加入清单。";
+      return;
+    }
+    const baseUrl = `${window.location.origin}${window.location.pathname}`;
+    const shareUrl = `${baseUrl}?list=${ids.join(",")}`;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(shareUrl).then(() => {
+        if (feedbackEl) feedbackEl.textContent = `✓ ${feedbackMsg}（${ids.length} 场）：${shareUrl}`;
+      }).catch(() => {
+        window.prompt("请复制下方分享链接发给朋友：", shareUrl);
+      });
+    } else {
+      window.prompt("请复制下方分享链接发给朋友：", shareUrl);
+    }
+  }
+
+  const copyWishlistLinkBtn = document.getElementById("copyWishlistLinkBtn");
+  if (copyWishlistLinkBtn) {
+    copyWishlistLinkBtn.addEventListener("click", () => {
+      copyShareLink(Array.from(state.wishlist), "已复制我收藏的清单链接");
     });
-  });
+  }
+  const copyCurrentLinkBtn = document.getElementById("copyCurrentLinkBtn");
+  if (copyCurrentLinkBtn) {
+    copyCurrentLinkBtn.addEventListener("click", () => {
+      copyShareLink(getFilteredConcerts().map(c => c.id), "已复制当前筛选链接");
+    });
+  }
+
+  const mergeSharedBtn = document.getElementById("mergeSharedBtn");
+  if (mergeSharedBtn) {
+    mergeSharedBtn.addEventListener("click", () => {
+      if (!state.sharedList) return;
+      state.sharedList.forEach(id => state.wishlist.add(id));
+      saveWishlist();
+      mergeSharedBtn.textContent = "✓ 已合并到我的清单";
+      render();
+    });
+  }
+  const exitSharedBtn = document.getElementById("exitSharedBtn");
+  if (exitSharedBtn) {
+    exitSharedBtn.addEventListener("click", () => {
+      state.sharedList = null;
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+      render();
+    });
+  }
 
   document.getElementById("downloadPosterBtn").addEventListener("click", () => {
     const link = document.createElement("a");
-    const slug = state.posterPreset === "current" && state.artist ? state.artist.en.replace(/\s+/g, "-") : state.posterPreset;
+    const slug = state.posterPreset === "wishlist" ? "my-wishlist" : (state.artist ? state.artist.en.replace(/\s+/g, "-") : "schedule");
     link.download = `verbier-shenzhen-2027-${slug}.png`;
     link.href = posterCanvas.toDataURL("image/png");
     link.click();
@@ -634,6 +727,31 @@
     backToTopBtn.classList.toggle("hidden", window.scrollY < 420);
   });
   backToTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+
+  // Mobile Filter Bottom Sheet
+  const filterStripsEl = document.getElementById("filterStrips");
+  const filterBackdropEl = document.getElementById("filterSheetBackdrop");
+  const mobileFilterBtnEl = document.getElementById("mobileFilterBtn");
+  const filterDoneBtnEl = document.getElementById("filterSheetDoneBtn");
+  function setFilterSheetOpen(open) {
+    if (!filterStripsEl || !filterBackdropEl) return;
+    filterStripsEl.classList.toggle("open", open);
+    filterBackdropEl.classList.toggle("hidden", !open);
+    if (mobileFilterBtnEl) mobileFilterBtnEl.setAttribute("aria-expanded", String(open));
+  }
+  if (mobileFilterBtnEl) mobileFilterBtnEl.addEventListener("click", () => setFilterSheetOpen(true));
+  if (filterDoneBtnEl) filterDoneBtnEl.addEventListener("click", () => setFilterSheetOpen(false));
+  if (filterBackdropEl) filterBackdropEl.addEventListener("click", () => setFilterSheetOpen(false));
+  document.addEventListener("click", e => {
+    const clearPill = e.target.closest("[data-clear-filter]");
+    if (!clearPill) return;
+    const type = clearPill.dataset.clearFilter;
+    state[type] = "all";
+    document.querySelectorAll(`.filter-chip[data-filter="${type}"]`).forEach(c => {
+      c.classList.toggle("active", c.dataset.value === "all");
+    });
+    render();
+  });
 
   // Initialize
   applyTheme(state.theme);

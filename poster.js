@@ -1,36 +1,17 @@
-// High-Resolution Canvas Poster Renderer for Social Sharing (Xiaohongshu / WeChat / IG)
+// Dynamic Infinite-Height Long Poster Renderer (Complete Repertoire & Bilingual Support)
 
 window.PosterStudio = (() => {
   const PALETTES = {
-    "aurora-dark": {
-      bgTop: "#090B12",
-      bgBottom: "#14182B",
-      glow1: "rgba(255, 107, 74, 0.28)",
-      glow2: "rgba(124, 58, 237, 0.28)",
-      glow3: "rgba(45, 212, 191, 0.22)",
-      ink: "#F6F7FB",
-      inkSub: "#B5BDD0",
-      inkMuted: "#7E879E",
-      hairline: "rgba(255, 255, 255, 0.14)",
-      pillBg: "rgba(255, 255, 255, 0.08)",
-      venues: {
-        grand: "#FF6B4A",
-        chamber: "#2DD4BF",
-        antuoshan: "#748FFC",
-        tbc: "#F472B6"
-      }
-    },
     "ivory-editorial": {
-      bgTop: "#FAF6EE",
-      bgBottom: "#F1EAE0",
-      glow1: "rgba(224, 72, 43, 0.14)",
-      glow2: "rgba(54, 85, 214, 0.12)",
-      glow3: "rgba(13, 148, 136, 0.12)",
+      bgTop: "#FAF7F2",
+      bgBottom: "#F2ECE1",
+      glow1: "rgba(224, 72, 43, 0.10)",
+      glow2: "rgba(54, 85, 214, 0.09)",
+      glow3: "rgba(13, 148, 136, 0.09)",
       ink: "#14161F",
       inkSub: "#454B5C",
-      inkMuted: "#7A8091",
-      hairline: "rgba(20, 22, 31, 0.14)",
-      pillBg: "rgba(20, 22, 31, 0.06)",
+      inkMuted: "#767D8F",
+      hairline: "rgba(20, 22, 31, 0.13)",
       venues: {
         grand: "#E0482B",
         chamber: "#0D9488",
@@ -38,17 +19,33 @@ window.PosterStudio = (() => {
         tbc: "#D63384"
       }
     },
+    "aurora-dark": {
+      bgTop: "#090B12",
+      bgBottom: "#14182B",
+      glow1: "rgba(255, 107, 74, 0.24)",
+      glow2: "rgba(124, 58, 237, 0.24)",
+      glow3: "rgba(45, 212, 191, 0.18)",
+      ink: "#F6F7FB",
+      inkSub: "#B8C0D4",
+      inkMuted: "#848DA4",
+      hairline: "rgba(255, 255, 255, 0.14)",
+      venues: {
+        grand: "#FF6B4A",
+        chamber: "#2DD4BF",
+        antuoshan: "#748FFC",
+        tbc: "#F472B6"
+      }
+    },
     "sunset-vibrant": {
-      bgTop: "#1F1135",
+      bgTop: "#201036",
       bgBottom: "#4A154B",
-      glow1: "rgba(255, 119, 68, 0.40)",
-      glow2: "rgba(236, 72, 153, 0.34)",
-      glow3: "rgba(56, 189, 248, 0.26)",
+      glow1: "rgba(255, 119, 68, 0.34)",
+      glow2: "rgba(236, 72, 153, 0.28)",
+      glow3: "rgba(56, 189, 248, 0.22)",
       ink: "#FFFFFF",
       inkSub: "#F1DDF8",
-      inkMuted: "#C9A9D8",
+      inkMuted: "#CAAAD9",
       hairline: "rgba(255, 255, 255, 0.18)",
-      pillBg: "rgba(255, 255, 255, 0.11)",
       venues: {
         grand: "#FF7E5F",
         chamber: "#38BDF8",
@@ -58,13 +55,8 @@ window.PosterStudio = (() => {
     }
   };
 
-  function getDimensions(ratio) {
-    if (ratio === "9:16") return { w: 1080, h: 1920 };
-    if (ratio === "1:1") return { w: 1080, h: 1080 };
-    return { w: 1080, h: 1440 }; // 3:4 default
-  }
-
   function wrapText(ctx, text, maxWidth) {
+    if (!text) return [];
     const chars = Array.from(text);
     const lines = [];
     let current = "";
@@ -81,18 +73,76 @@ window.PosterStudio = (() => {
     return lines;
   }
 
+  function layoutConcert(ctx, c, maxTextW, days, venues) {
+    const day = days.find(d => d.date === c.date);
+    const venue = venues[c.venue];
+    const blocks = [];
+    let h = 0;
+
+    // 1. Primary Meta: Date + Time + Venue (Prominent!)
+    const metaText = `${day ? `${day.label} ${day.weekdayZh} (${day.lunar.split(" ")[0]})` : c.date}  ·  ${c.time}  ·  ${venue ? venue.zh : ""}`;
+    ctx.font = "700 28px 'Noto Sans SC', Inter, sans-serif";
+    const metaLines = wrapText(ctx, metaText, maxTextW);
+    blocks.push({ type: "meta", lines: metaLines, lineH: 38 });
+    h += metaLines.length * 38 + 4;
+
+    // 2. Concert Title (Smaller, secondary, wrapped completely!)
+    const titleText = `${c.titleZh} · ${c.titleEn}`;
+    ctx.font = "500 20px 'Noto Sans SC', Inter, sans-serif";
+    const titleLines = wrapText(ctx, titleText, maxTextW);
+    blocks.push({ type: "title", lines: titleLines, lineH: 28 });
+    h += titleLines.length * 28 + 8;
+
+    // 3. Artists (Wrapped completely)
+    const artistText = c.artists
+      .map(a => `${a.roleZh}：${a.zh}`)
+      .join("  /  ");
+    ctx.font = "600 21px 'Noto Sans SC', Inter, sans-serif";
+    const artistLines = wrapText(ctx, artistText, maxTextW);
+    blocks.push({ type: "artists", lines: artistLines, lineH: 30 });
+    h += artistLines.length * 30 + 12;
+
+    // 4. Complete Repertoire (Every single piece, wrapped completely!)
+    c.program.forEach(p => {
+      if (p.intermission) {
+        blocks.push({ type: "intermission" });
+        h += 28;
+        return;
+      }
+      const zhLine = `• ${p.composerZh}：${p.workZh}${p.noteZh ? `（${p.noteZh}）` : ""}`;
+      ctx.font = "500 22px 'Noto Sans SC', Inter, sans-serif";
+      const zhWrapped = wrapText(ctx, zhLine, maxTextW - 10);
+
+      const enLine = `  ${p.composerEn}: ${p.workEn}`;
+      ctx.font = "400 18px Inter, 'Noto Sans SC', sans-serif";
+      const enWrapped = wrapText(ctx, enLine, maxTextW - 14);
+
+      blocks.push({ type: "work", zhWrapped, enWrapped });
+      h += zhWrapped.length * 30 + enWrapped.length * 24 + 8;
+    });
+
+    // 5. Prices & Duration (Small muted footer line)
+    const infoLine = `${c.durationZh}  ·  票价 ¥ ${c.prices}`;
+    ctx.font = "400 18px 'Noto Sans SC', Inter, sans-serif";
+    const infoLines = wrapText(ctx, infoLine, maxTextW);
+    blocks.push({ type: "info", lines: infoLines, lineH: 25 });
+    h += infoLines.length * 25 + 10;
+
+    return { concert: c, blocks, height: h };
+  }
+
   function drawBackground(ctx, w, h, pal) {
-    const grad = ctx.createLinearGradient(0, 0, w * 0.4, h);
+    const grad = ctx.createLinearGradient(0, 0, w * 0.3, h);
     grad.addColorStop(0, pal.bgTop);
     grad.addColorStop(1, pal.bgBottom);
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
 
-    // Soft ambient acoustic orbs
+    // Ambient soft glows spaced cleanly
     const orbs = [
-      { x: w * 0.86, y: h * 0.12, r: w * 0.52, c: pal.glow1 },
-      { x: w * 0.15, y: h * 0.45, r: w * 0.48, c: pal.glow2 },
-      { x: w * 0.78, y: h * 0.86, r: w * 0.45, c: pal.glow3 }
+      { x: w * 0.85, y: 180, r: 520, c: pal.glow1 },
+      { x: w * 0.15, y: h * 0.5, r: 560, c: pal.glow2 },
+      { x: w * 0.80, y: Math.max(h - 260, 400), r: 500, c: pal.glow3 }
     ];
     orbs.forEach(o => {
       const rg = ctx.createRadialGradient(o.x, o.y, 0, o.x, o.y, o.r);
@@ -101,17 +151,6 @@ window.PosterStudio = (() => {
       ctx.fillStyle = rg;
       ctx.fillRect(0, 0, w, h);
     });
-
-    // Subtle musical staff lines at top right
-    ctx.strokeStyle = pal.hairline;
-    ctx.lineWidth = 1.5;
-    for (let i = 0; i < 5; i++) {
-      const y = 78 + i * 11;
-      ctx.beginPath();
-      ctx.moveTo(w * 0.62, y);
-      ctx.lineTo(w - 56, y);
-      ctx.stroke();
-    }
 
     // Top spectrum accent bar
     const spec = ctx.createLinearGradient(0, 0, w, 0);
@@ -123,43 +162,163 @@ window.PosterStudio = (() => {
     ctx.fillRect(0, 0, w, 10);
   }
 
-  function drawHeader(ctx, w, pal, titleZh, titleEn, subtitle) {
+  function render({ canvas, preset, style, targetConcerts, filterSummary, data }) {
+    const w = 1080;
     const pad = 64;
+    const textIndent = 24;
+    const maxTextW = w - pad * 2 - textIndent;
+    const pal = PALETTES[style] || PALETTES["ivory-editorial"];
+
+    // Measure context
+    const mCtx = canvas.getContext("2d");
+
+    let titleZh = "2027 深圳韦尔比耶音乐周";
+    let titleEn = "2027 Shenzhen Verbier Festival";
+    let subtitle = `2027.02.09 – 02.18 · 共 ${targetConcerts.length} 场演出`;
+
+    if (preset === "wishlist") {
+      titleZh = "我的观演清单 · 选定场次";
+      titleEn = "My Selected Verbier Festival Programme";
+      subtitle = `共 ${targetConcerts.length} 场演出 · 2027.02.09 – 02.18`;
+    } else if (filterSummary && filterSummary.zh !== "2027 深圳韦尔比耶音乐周") {
+      titleZh = filterSummary.zh;
+      titleEn = filterSummary.en;
+    }
+
+    // Measure header
+    mCtx.font = "700 48px 'Noto Sans SC', Inter, sans-serif";
+    const headerTitleLines = wrapText(mCtx, titleZh, w - pad * 2);
+    const headerH = 92 + headerTitleLines.length * 60 + 92;
+
+    // Measure all concerts
+    const layouts = targetConcerts.map(c => layoutConcert(mCtx, c, maxTextW, data.days, data.venues));
+    const gapBetweenConcerts = 36;
+    const bodyH = layouts.length > 0
+      ? layouts.reduce((sum, l) => sum + l.height + gapBetweenConcerts, 0)
+      : 260;
+    const footerH = 110;
+    const totalH = Math.max(900, headerH + bodyH + footerH);
+
+    // Resize canvas for exact fit (infinite long poster!)
+    canvas.width = w;
+    canvas.height = totalH;
+    const ctx = canvas.getContext("2d");
+
+    drawBackground(ctx, w, totalH, pal);
+
+    // Draw Header
     ctx.fillStyle = pal.venues.grand;
     ctx.font = "700 22px Inter, 'Noto Sans SC', sans-serif";
-    ctx.fillText("2027 SHENZHEN VERBIER FESTIVAL · FEB 9–18", pad, 82);
+    ctx.fillText("2027 SHENZHEN VERBIER FESTIVAL · FEB 9–18", pad, 76);
 
+    let y = 136;
     ctx.fillStyle = pal.ink;
-    ctx.font = "700 54px 'Noto Sans SC', Inter, sans-serif";
-    const lines = wrapText(ctx, titleZh, w - pad * 2);
-    let y = 148;
-    lines.slice(0, 2).forEach(line => {
+    ctx.font = "700 48px 'Noto Sans SC', Inter, sans-serif";
+    headerTitleLines.forEach(line => {
       ctx.fillText(line, pad, y);
-      y += 66;
+      y += 60;
     });
 
     ctx.fillStyle = pal.inkSub;
-    ctx.font = "italic 600 30px 'Cormorant Garamond', Georgia, serif";
-    ctx.fillText(titleEn, pad, y + 2);
+    ctx.font = "italic 600 28px Georgia, 'Noto Sans SC', serif";
+    ctx.fillText(titleEn, pad, y);
 
     ctx.fillStyle = pal.inkMuted;
-    ctx.font = "500 23px Inter, 'Noto Sans SC', sans-serif";
-    ctx.fillText(subtitle, pad, y + 40);
+    ctx.font = "500 22px Inter, 'Noto Sans SC', sans-serif";
+    ctx.fillText(subtitle, pad, y + 36);
 
-    // Divider
     ctx.strokeStyle = pal.hairline;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(pad, y + 66);
-    ctx.lineTo(w - pad, y + 66);
+    ctx.moveTo(pad, y + 60);
+    ctx.lineTo(w - pad, y + 60);
     ctx.stroke();
 
-    return y + 96;
-  }
+    let curY = headerH;
 
-  function drawFooter(ctx, w, h, pal) {
-    const pad = 64;
-    const fy = h - 54;
+    if (layouts.length === 0) {
+      ctx.fillStyle = pal.inkMuted;
+      ctx.font = "600 28px 'Noto Sans SC', Inter, sans-serif";
+      ctx.fillText("当前视图暂无场次（可先点击演出右上角 ☆ 收藏场次）", pad, curY + 80);
+    } else {
+      layouts.forEach((layout, idx) => {
+        const vColor = pal.venues[layout.concert.venue] || pal.venues.grand;
+
+        // Left venue accent bar spanning the entire concert height
+        ctx.fillStyle = vColor;
+        ctx.fillRect(pad, curY + 4, 6, Math.max(layout.height - 14, 40));
+
+        let by = curY + 26;
+        layout.blocks.forEach(b => {
+          if (b.type === "meta") {
+            ctx.fillStyle = vColor;
+            ctx.font = "700 28px 'Noto Sans SC', Inter, sans-serif";
+            b.lines.forEach(line => {
+              ctx.fillText(line, pad + textIndent, by);
+              by += b.lineH;
+            });
+            by += 4;
+          } else if (b.type === "title") {
+            ctx.fillStyle = pal.inkMuted;
+            ctx.font = "500 20px 'Noto Sans SC', Inter, sans-serif";
+            b.lines.forEach(line => {
+              ctx.fillText(line, pad + textIndent, by);
+              by += b.lineH;
+            });
+            by += 8;
+          } else if (b.type === "artists") {
+            ctx.fillStyle = pal.ink;
+            ctx.font = "600 21px 'Noto Sans SC', Inter, sans-serif";
+            b.lines.forEach(line => {
+              ctx.fillText(line, pad + textIndent, by);
+              by += b.lineH;
+            });
+            by += 12;
+          } else if (b.type === "intermission") {
+            ctx.fillStyle = pal.inkMuted;
+            ctx.font = "600 17px Inter, 'Noto Sans SC', sans-serif";
+            ctx.fillText("———  中场休息 · INTERMISSION  ———", pad + textIndent, by);
+            by += 28;
+          } else if (b.type === "work") {
+            ctx.fillStyle = pal.ink;
+            ctx.font = "500 22px 'Noto Sans SC', Inter, sans-serif";
+            b.zhWrapped.forEach(line => {
+              ctx.fillText(line, pad + textIndent, by);
+              by += 30;
+            });
+            ctx.fillStyle = pal.inkSub;
+            ctx.font = "400 18px Inter, 'Noto Sans SC', sans-serif";
+            b.enWrapped.forEach(line => {
+              ctx.fillText(line, pad + textIndent, by);
+              by += 24;
+            });
+            by += 8;
+          } else if (b.type === "info") {
+            ctx.fillStyle = pal.inkMuted;
+            ctx.font = "400 18px 'Noto Sans SC', Inter, sans-serif";
+            b.lines.forEach(line => {
+              ctx.fillText(line, pad + textIndent, by);
+              by += b.lineH;
+            });
+            by += 10;
+          }
+        });
+
+        curY += layout.height + gapBetweenConcerts;
+
+        if (idx < layouts.length - 1) {
+          ctx.strokeStyle = pal.hairline;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(pad, curY - gapBetweenConcerts / 2);
+          ctx.lineTo(w - pad, curY - gapBetweenConcerts / 2);
+          ctx.stroke();
+        }
+      });
+    }
+
+    // Footer
+    const fy = totalH - 48;
     ctx.strokeStyle = pal.hairline;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -167,7 +326,6 @@ window.PosterStudio = (() => {
     ctx.lineTo(w - pad, fy - 34);
     ctx.stroke();
 
-    // Venue legend dots
     const items = [
       { label: "演奏大厅", c: pal.venues.grand },
       { label: "小剧场", c: pal.venues.chamber },
@@ -189,175 +347,7 @@ window.PosterStudio = (() => {
     ctx.fillStyle = pal.inkMuted;
     ctx.font = "600 19px Inter, sans-serif";
     const brand = "VERBIER · SHENZHEN 2027";
-    const bw = ctx.measureText(brand).width;
-    ctx.fillText(brand, w - pad - bw, fy);
-  }
-
-  function renderOverviewGrid(ctx, w, h, pal, startY, concerts, days, venues) {
-    const pad = 64;
-    const footerTop = h - 105;
-    const availH = footerTop - startY;
-    const cols = 2;
-    const rows = 5;
-    const colGap = 32;
-    const rowGap = 18;
-    const colW = (w - pad * 2 - colGap) / cols;
-    const rowH = (availH - rowGap * (rows - 1)) / rows;
-
-    days.forEach((day, idx) => {
-      const col = idx % 2;
-      const row = Math.floor(idx / 2);
-      const x = pad + col * (colW + colGap);
-      const y = startY + row * (rowH + rowGap);
-
-      // Day header
-      ctx.fillStyle = pal.ink;
-      ctx.font = "700 25px Inter, 'Noto Sans SC', sans-serif";
-      ctx.fillText(`${day.label} ${day.weekdayZh}`, x, y + 24);
-
-      ctx.fillStyle = pal.venues.grand;
-      ctx.font = "600 18px 'Noto Sans SC', sans-serif";
-      ctx.fillText(day.lunar, x + 132, y + 24);
-
-      // Hairline under day
-      ctx.strokeStyle = pal.hairline;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(x, y + 34);
-      ctx.lineTo(x + colW, y + 34);
-      ctx.stroke();
-
-      const dayConcerts = concerts.filter(c => c.date === day.date);
-      let cy = y + 58;
-      const lineStep = Math.min(44, (rowH - 40) / Math.max(dayConcerts.length, 1));
-
-      dayConcerts.forEach(c => {
-        const vColor = pal.venues[c.venue] || pal.venues.grand;
-        ctx.fillStyle = vColor;
-        ctx.fillRect(x, cy - 15, 5, 22);
-
-        ctx.fillStyle = pal.inkSub;
-        ctx.font = "700 19px Inter, sans-serif";
-        ctx.fillText(c.time, x + 14, cy + 2);
-
-        ctx.fillStyle = pal.ink;
-        ctx.font = "600 19px 'Noto Sans SC', Inter, sans-serif";
-        const shortTitle = c.titleZh.length > 15 ? c.titleZh.slice(0, 14) + "…" : c.titleZh;
-        ctx.fillText(shortTitle, x + 78, cy + 2);
-
-        cy += lineStep;
-      });
-    });
-  }
-
-  function renderListPoster(ctx, w, h, pal, startY, concerts, days, venues) {
-    const pad = 64;
-    const footerTop = h - 105;
-    const maxItems = h >= 1800 ? 12 : h >= 1350 ? 9 : 6;
-    const list = concerts.slice(0, maxItems);
-    const availH = footerTop - startY;
-    const itemH = availH / Math.max(list.length, 1);
-
-    list.forEach((c, idx) => {
-      const y = startY + idx * itemH;
-      const day = days.find(d => d.date === c.date);
-      const venue = venues[c.venue];
-      const vColor = pal.venues[c.venue] || pal.venues.grand;
-
-      // Left color bar
-      ctx.fillStyle = vColor;
-      ctx.fillRect(pad, y + 4, 6, Math.max(itemH - 22, 46));
-
-      // Date + Time + Venue
-      ctx.fillStyle = vColor;
-      ctx.font = "700 22px Inter, 'Noto Sans SC', sans-serif";
-      const meta = `${day ? day.label + " " + day.weekdayZh : c.date} · ${c.time} · ${venue ? venue.shortZh : ""}`;
-      ctx.fillText(meta, pad + 20, y + 24);
-
-      // Bilingual Title
-      ctx.fillStyle = pal.ink;
-      ctx.font = "700 28px 'Noto Sans SC', Inter, sans-serif";
-      const titleText = c.titleZh.length > 26 ? c.titleZh.slice(0, 25) + "…" : c.titleZh;
-      ctx.fillText(titleText, pad + 20, y + 58);
-
-      // Key Artists
-      const artistStr = c.artists
-        .filter(a => a.roleEn !== "Orchestra")
-        .slice(0, 4)
-        .map(a => `${a.zh} ${a.en}`)
-        .join(" / ");
-      ctx.fillStyle = pal.inkSub;
-      ctx.font = "500 20px 'Noto Sans SC', Inter, sans-serif";
-      const artistLines = wrapText(ctx, artistStr, w - pad * 2 - 24);
-      ctx.fillText(artistLines[0] || "", pad + 20, y + 88);
-
-      // Subtle hairline
-      if (idx < list.length - 1) {
-        ctx.strokeStyle = pal.hairline;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(pad + 20, y + itemH - 8);
-        ctx.lineTo(w - pad, y + itemH - 8);
-        ctx.stroke();
-      }
-    });
-
-    if (concerts.length > maxItems) {
-      ctx.fillStyle = pal.inkMuted;
-      ctx.font = "600 20px 'Noto Sans SC', Inter, sans-serif";
-      ctx.fillText(`+ 另有 ${concerts.length - maxItems} 场演出，详见网页完整版`, pad, footerTop - 12);
-    }
-  }
-
-  function render({ canvas, preset, style, ratio, filteredConcerts, filterSummary, data }) {
-    const { w, h } = getDimensions(ratio);
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext("2d");
-    const pal = PALETTES[style] || PALETTES["aurora-dark"];
-
-    drawBackground(ctx, w, h, pal);
-
-    let titleZh = "2027 深圳韦尔比耶音乐周";
-    let titleEn = "2027 Shenzhen Verbier Festival";
-    let subtitle = "2027.02.09 – 02.18 · 深圳音乐厅 & 安托山公共文化中心";
-    let targetConcerts = data.concerts;
-
-    if (preset === "current") {
-      targetConcerts = filteredConcerts;
-      titleZh = filterSummary.zh || "精选演出日程";
-      titleEn = filterSummary.en || "Curated Festival Schedule";
-      subtitle = `共 ${targetConcerts.length} 场演出 · 2027.02.09 – 02.18`;
-    } else if (preset === "overview") {
-      titleZh = "十日全日程 · 时空全景图";
-      titleEn = "10-Day Complete Festival Panorama";
-      subtitle = "28场巅峰音乐会 · 正月初四至十三";
-    } else if (preset === "piano") {
-      targetConcerts = data.concerts.filter(c => c.tags.includes("钢琴"));
-      titleZh = "钢琴大师巡礼";
-      titleEn = "Piano Masters & Concertos";
-      subtitle = `王羽佳 / 卢甘斯基 / 巴巴扬 / 德巴格等 · 共 ${targetConcerts.length} 场`;
-    } else if (preset === "evening") {
-      targetConcerts = data.concerts.filter(c => c.period === "evening");
-      titleZh = "晚间黄金音乐会";
-      titleEn = "Evening Gala & Symphonic Nights";
-      subtitle = `19:30 / 20:00 深圳音乐厅演奏大厅 · 共 ${targetConcerts.length} 场`;
-    } else if (preset === "intimate") {
-      targetConcerts = data.concerts.filter(c => c.venue !== "grand");
-      titleZh = "独奏与秘境专场";
-      titleEn = "Intimate Recitals & Special Venues";
-      subtitle = `小剧场 / 安托山7F / 情人节午夜场 · 共 ${targetConcerts.length} 场`;
-    }
-
-    const startY = drawHeader(ctx, w, pal, titleZh, titleEn, subtitle);
-
-    if (preset === "overview") {
-      renderOverviewGrid(ctx, w, h, pal, startY, data.concerts, data.days, data.venues);
-    } else {
-      renderListPoster(ctx, w, h, pal, startY, targetConcerts, data.days, data.venues);
-    }
-
-    drawFooter(ctx, w, h, pal);
+    ctx.fillText(brand, w - pad - ctx.measureText(brand).width, fy);
   }
 
   return { render };
