@@ -47,42 +47,55 @@
       </div>
 
       <nav class="calendar-strip" id="calendarStrip" aria-label="音乐周十日日历"></nav>
+
+      <div class="header-search-wrap">
+        <div class="search-row">
+          <div class="search-field">
+            <span class="search-icon">⌕</span>
+            <input
+              type="search"
+              id="searchInput"
+              placeholder="搜索演奏家、作曲家、曲目或作品号..."
+              autocomplete="off"
+            />
+            <button class="clear-search hidden" id="clearSearchBtn" aria-label="清除搜索">✕</button>
+          </div>
+
+          <button class="mobile-filter-btn" id="mobileFilterBtn" aria-expanded="false">
+            <span>⚙</span>
+            <span>筛选</span>
+            <span class="filter-badge hidden" id="mobileFilterBadge">0</span>
+          </button>
+
+          <button class="wishlist-toggle" id="wishlistFilterBtn" aria-pressed="false">
+            <span>★</span>
+            <span class="wishlist-label">收藏</span>
+            <span class="wishlist-count" id="wishlistCount">0</span>
+          </button>
+
+          <button class="reset-filters-btn hidden" id="resetFiltersBtn">
+            重置
+          </button>
+        </div>
+
+        <div class="active-chips-mobile hidden" id="activeChipsMobile"></div>
+
+        <div class="active-artist-bar hidden" id="activeArtistBar">
+          <div class="active-artist-info">
+            <span class="active-artist-kicker">正在索引演奏家</span>
+            <strong id="activeArtistName"></strong>
+          </div>
+          <div class="active-artist-actions">
+            <button class="mini-poster-btn" id="artistPosterBtn">✦ 生成TA的专属海报</button>
+            <button class="clear-artist-btn" id="clearArtistBtn">✕ 退出筛选</button>
+          </div>
+        </div>
+      </div>
     </div>
   </header>
 
   <main class="main-container">
-    <section class="filter-toolbar" aria-label="多维筛选与搜索">
-      <div class="search-row">
-        <div class="search-field">
-          <span class="search-icon">⌕</span>
-          <input
-            type="search"
-            id="searchInput"
-            placeholder="搜索演奏家、作曲家、曲目或作品号..."
-            autocomplete="off"
-          />
-          <button class="clear-search hidden" id="clearSearchBtn" aria-label="清除搜索">✕</button>
-        </div>
-
-        <button class="mobile-filter-btn" id="mobileFilterBtn" aria-expanded="false">
-          <span>⚙</span>
-          <span>筛选</span>
-          <span class="filter-badge hidden" id="mobileFilterBadge">0</span>
-        </button>
-
-        <button class="wishlist-toggle" id="wishlistFilterBtn" aria-pressed="false">
-          <span>★</span>
-          <span class="wishlist-label">清单</span>
-          <span class="wishlist-count" id="wishlistCount">0</span>
-        </button>
-
-        <button class="reset-filters-btn hidden" id="resetFiltersBtn">
-          重置
-        </button>
-      </div>
-
-      <div class="active-chips-mobile hidden" id="activeChipsMobile"></div>
-
+    <section class="filter-toolbar" aria-label="多维筛选">
       <div class="filter-sheet-backdrop hidden" id="filterSheetBackdrop"></div>
       <div class="filter-strips" id="filterStrips">
         <div class="filter-sheet-header">
@@ -123,32 +136,21 @@
           <span class="filter-group-label">乐器/编制</span>
           <div class="chip-scroll">
             <button class="filter-chip active" data-filter="tag" data-value="all">全部</button>
+            <button class="filter-chip" data-filter="tag" data-value="管弦乐/室内乐团">乐团</button>
+            <button class="filter-chip" data-filter="tag" data-value="室内乐重奏">室内乐重奏</button>
             <button class="filter-chip" data-filter="tag" data-value="钢琴">钢琴</button>
             <button class="filter-chip" data-filter="tag" data-value="小提琴">小提琴</button>
             <button class="filter-chip" data-filter="tag" data-value="大提琴">大提琴</button>
             <button class="filter-chip" data-filter="tag" data-value="中提琴">中提琴</button>
             <button class="filter-chip" data-filter="tag" data-value="低音提琴">低音提琴</button>
-            <button class="filter-chip" data-filter="tag" data-value="管弦乐/室内乐团">室内乐团</button>
-            <button class="filter-chip" data-filter="tag" data-value="室内乐重奏">室内乐重奏</button>
             <button class="filter-chip" data-filter="tag" data-value="声乐/京剧">声乐/京剧</button>
           </div>
-        </div>
-      </div>
-
-      <div class="active-artist-bar hidden" id="activeArtistBar">
-        <div class="active-artist-info">
-          <span class="active-artist-kicker">正在索引演奏家 · ARTIST INDEX</span>
-          <strong id="activeArtistName"></strong>
-        </div>
-        <div class="active-artist-actions">
-          <button class="mini-poster-btn" id="artistPosterBtn">✦ 生成TA的专属海报</button>
-          <button class="clear-artist-btn" id="clearArtistBtn">✕ 退出演奏家筛选</button>
         </div>
       </div>
     </section>
 
     <div class="status-bar">
-      <div class="status-text" id="statusText">共 28 场演出 · 28 Concerts</div>
+      <div class="status-text" id="statusText">共 28 场演出</div>
       <div class="venue-legend">
         <span class="legend-item"><i class="dot coral"></i>演奏大厅</span>
         <span class="legend-item"><i class="dot teal"></i>小剧场</span>
@@ -159,11 +161,11 @@
 
     <div class="shared-banner hidden" id="sharedBanner">
       <div class="shared-banner-info">
-        <span class="active-artist-kicker">好友分享的观演清单 · SHARED PICKS</span>
+        <span class="active-artist-kicker">好友分享的收藏场次</span>
         <strong id="sharedBannerText">正在查看好友挑选的场次</strong>
       </div>
       <div class="active-artist-actions">
-        <button class="mini-poster-btn" id="mergeSharedBtn">★ 合并到我的清单</button>
+        <button class="mini-poster-btn" id="mergeSharedBtn">★ 合并到我的收藏</button>
         <button class="clear-artist-btn" id="exitSharedBtn">查看全部 28 场</button>
       </div>
     </div>
@@ -184,7 +186,7 @@
     <div class="poster-modal-sheet">
       <div class="poster-modal-header">
         <div>
-          <span class="festival-badge">SHARE LINK & LONG POSTER</span>
+          <span class="festival-badge">分享链接 & 长图海报</span>
           <h2 id="posterModalTitle">分享给好友 & 导出长图海报</h2>
         </div>
         <button class="modal-close" id="closePosterModal" aria-label="关闭分享面板">✕</button>
@@ -193,45 +195,40 @@
       <div class="poster-studio-layout">
         <div class="poster-controls">
           <div class="control-block">
-            <label class="control-label">方式一：链接分享（发给朋友核对场次）</label>
-            <div class="share-link-actions">
-              <button class="share-link-btn primary" id="copyWishlistLinkBtn">
-                🔗 复制我收藏的清单链接 (<span id="shareWishlistNum">0</span>场)
-              </button>
-              <button class="share-link-btn" id="copyCurrentLinkBtn">
-                🔗 复制当前筛选链接 (<span id="shareCurrentNum">28</span>场)
-              </button>
-            </div>
-            <p class="poster-tip" id="shareLinkFeedback">朋友点开链接即可直接查看你选好的全部场次、曲目与票价。</p>
-          </div>
-
-          <div class="control-block">
-            <label class="control-label">方式二：海报内容 Content</label>
+            <label class="control-label">1. 选择要分享的场次范围</label>
             <div class="poster-preset-list" id="posterPresetList">
               <button class="preset-btn active" data-preset="current">
-                <strong>当前筛选的视图</strong>
+                <strong>当前筛选的结果</strong>
                 <span id="currentPresetDesc">全部 28 场</span>
               </button>
               <button class="preset-btn" data-preset="wishlist">
-                <strong>我收藏的视图</strong>
+                <strong>我收藏的场次</strong>
                 <span id="wishlistPresetDesc">尚未收藏场次</span>
               </button>
             </div>
           </div>
 
           <div class="control-block">
-            <label class="control-label">视觉风格 Style</label>
+            <label class="control-label">2. 分享方式</label>
+            <button class="action-link-btn" id="copyShareLinkBtn">
+              🔗 复制分享链接（发给朋友核对）
+            </button>
+            <p class="poster-tip" id="shareLinkFeedback">朋友点开链接即可直接看到上述范围内的全部曲目与票价。</p>
+          </div>
+
+          <div class="control-block">
+            <label class="control-label">3. 导出长图风格</label>
             <div class="style-pills" id="posterStyleList">
-              <button class="style-pill active" data-style="ivory-editorial">晨光画报 Light</button>
-              <button class="style-pill" data-style="aurora-dark">暗夜极光 Dark</button>
-              <button class="style-pill" data-style="sunset-vibrant">节日霓虹 Vibrant</button>
+              <button class="style-pill active" data-style="ivory-editorial">晨光画报</button>
+              <button class="style-pill" data-style="aurora-dark">暗夜极光</button>
+              <button class="style-pill" data-style="sunset-vibrant">节日霓虹</button>
             </div>
           </div>
 
           <button class="download-poster-btn" id="downloadPosterBtn">
             ⬇ 保存完整曲目长图 (PNG)
           </button>
-          <p class="poster-tip">自动按场次与曲目行数生成无限长图，每一首曲目都会完整折行显示。</p>
+          <p class="poster-tip">长图顶部含详细曲目与卡斯，底部附「观演十日历」总览。</p>
         </div>
 
         <div class="poster-preview-pane">

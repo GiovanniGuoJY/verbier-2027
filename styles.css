@@ -1306,30 +1306,28 @@ body {
   gap: 2px;
 }
 
-.share-link-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.share-link-btn {
+.action-link-btn {
   appearance: none;
-  border: none;
+  border: 1px solid var(--hairline-strong);
   background: var(--bg-tint);
   color: var(--ink);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
-  padding: 10px 12px;
-  border-radius: 10px;
+  padding: 11px 14px;
+  border-radius: 12px;
   cursor: pointer;
-  text-align: left;
-  transition: all 0.15s ease;
+  width: 100%;
+  text-align: center;
+  transition: background-color 0.15s ease, transform 0.12s ease;
 }
 
-.share-link-btn.primary {
-  background: var(--ink);
-  color: var(--bg);
+.action-link-btn:hover {
+  background: var(--bg-hover);
+}
+
+.action-link-btn:active {
+  transform: scale(0.99);
 }
 
 .poster-preview-pane {
@@ -1371,6 +1369,32 @@ body {
 /* ==========================================================================
    Mobile Responsive Refinements (Zero Clutter, Breathable)
    ========================================================================== */
+
+/* Header Search Wrap & Categorized Artists & Mobile Matrix */
+.header-search-wrap {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.matrix-mobile-list {
+  display: none;
+}
+
+.artist-cat-section {
+  padding-top: 18px;
+}
+
+.artist-cat-title {
+  margin: 0 0 6px;
+  padding-bottom: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  letter-spacing: 0.04em;
+  border-bottom: 1.5px solid var(--ink);
+}
 
 /* Calendar Collapse & Compact Artists Toggle */
 .site-header.cal-collapsed .calendar-strip {
@@ -1573,7 +1597,39 @@ body {
     flex: 0 0 auto;
   }
   .wishlist-label {
+    display: inline;
+  }
+  .matrix-wrapper {
     display: none;
+  }
+  .matrix-mobile-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding-top: 6px;
+  }
+  .matrix-mobile-day {
+    border-bottom: 1px solid var(--hairline);
+    padding-bottom: 12px;
+  }
+  .matrix-mobile-day-head {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .matrix-mobile-day-head strong {
+    font-family: var(--font-serif);
+    font-size: 20px;
+  }
+  .matrix-mobile-day-head span {
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+  .matrix-mobile-slots {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 6px;
   }
   .reset-filters-btn {
     padding: 6px;

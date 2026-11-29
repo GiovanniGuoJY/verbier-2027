@@ -120,7 +120,7 @@
       return { zh: `${state.artist.zh} · 音乐周全日程` };
     }
     if (state.wishlistOnly) {
-      return { zh: "我的观演清单" };
+      return { zh: "我的收藏" };
     }
     const partsZh = [];
     if (state.selectedDay !== "all") {
@@ -295,7 +295,7 @@
           <div class="day-header">
             <div class="day-header-left">
               <span class="day-num">${day.label}</span>
-              <span class="day-meta">2027年2月${parseInt(day.label.split(".")[1], 10)}日 · ${day.weekdayZh}</span>
+              <span class="day-meta">${day.weekdayZh}</span>
               <span class="day-lunar">${day.lunar}</span>
             </div>
             <span class="day-count">${list.length} 场演出</span>
@@ -351,7 +351,46 @@
     });
 
     html += `</div></div>`;
+
+    html += `<div class="matrix-mobile-list">`;
+    DATA.days.forEach(d => {
+      const dayItems = concerts.filter(c => c.date === d.date);
+      if (dayItems.length === 0) return;
+      html += `
+        <div class="matrix-mobile-day">
+          <div class="matrix-mobile-day-head">
+            <strong>${d.label}</strong>
+            <span>${d.weekdayZh} · ${d.lunar}</span>
+          </div>
+          <div class="matrix-mobile-slots">
+            ${dayItems.map(c => {
+              const v = DATA.venues[c.venue];
+              const keyArtists = c.artists.filter(a => a.roleEn !== "Orchestra").slice(0, 2).map(a => a.zh).join(" / ");
+              return `
+                <button class="matrix-item ${v.color}" data-detail="${c.id}">
+                  <span class="matrix-item-time">${c.time} · ${v.shortZh}</span>
+                  <span class="matrix-item-title">${c.titleZh}</span>
+                  <span class="matrix-item-artists">${keyArtists}</span>
+                </button>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `;
+    });
+    html += `</div>`;
+
     matrixView.innerHTML = html;
+  }
+
+  function getArtistCategory(rolesSet) {
+    const r = Array.from(rolesSet).join(" ");
+    if (r.includes("演出团体") || r.includes("指挥")) return "乐团与指挥";
+    if (r.includes("钢琴")) return "钢琴";
+    if (r.includes("小提琴")) return "小提琴";
+    if (r.includes("大提琴")) return "大提琴";
+    if (r.includes("中提琴") || r.includes("低音提琴")) return "中提琴与低音提琴";
+    return "吉他、声乐与特邀";
   }
 
   function buildArtistDirectory() {
@@ -373,19 +412,34 @@
 
   function renderArtistsDirectory() {
     const list = buildArtistDirectory();
-    const html = `
-      <div class="artists-grid">
-        ${list.map(a => `
-          <button class="artist-directory-row" data-artist-zh="${a.zh}" data-artist-en="${a.en}">
-            <div class="artist-dir-main">
-              <span class="artist-dir-zh">${a.zh}</span>
-              <span class="artist-dir-role">${Array.from(a.roles).join(" / ")}</span>
-            </div>
-            <span class="artist-dir-count">${a.count} 场</span>
-          </button>
-        `).join("")}
-      </div>
-    `;
+    const order = ["乐团与指挥", "钢琴", "小提琴", "大提琴", "中提琴与低音提琴", "吉他、声乐与特邀"];
+    const groups = new Map(order.map(k => [k, []]));
+    list.forEach(a => {
+      const cat = getArtistCategory(a.roles);
+      groups.get(cat).push(a);
+    });
+
+    let html = "";
+    order.forEach(cat => {
+      const items = groups.get(cat);
+      if (!items || items.length === 0) return;
+      html += `
+        <section class="artist-cat-section">
+          <h3 class="artist-cat-title">${cat}（${items.length}）</h3>
+          <div class="artists-grid">
+            ${items.map(a => `
+              <button class="artist-directory-row" data-artist-zh="${a.zh}" data-artist-en="${a.en}">
+                <div class="artist-dir-main">
+                  <span class="artist-dir-zh">${a.zh}</span>
+                  <span class="artist-dir-role">${Array.from(a.roles).join(" / ")}</span>
+                </div>
+                <span class="artist-dir-count">${a.count} 场</span>
+              </button>
+            `).join("")}
+          </div>
+        </section>
+      `;
+    });
     artistsView.innerHTML = html;
   }
 
@@ -674,16 +728,14 @@
     }
   }
 
-  const copyWishlistLinkBtn = document.getElementById("copyWishlistLinkBtn");
-  if (copyWishlistLinkBtn) {
-    copyWishlistLinkBtn.addEventListener("click", () => {
-      copyShareLink(Array.from(state.wishlist), "已复制我收藏的清单链接");
-    });
-  }
-  const copyCurrentLinkBtn = document.getElementById("copyCurrentLinkBtn");
-  if (copyCurrentLinkBtn) {
-    copyCurrentLinkBtn.addEventListener("click", () => {
-      copyShareLink(getFilteredConcerts().map(c => c.id), "已复制当前筛选链接");
+  const copyShareLinkBtn = document.getElementById("copyShareLinkBtn");
+  if (copyShareLinkBtn) {
+    copyShareLinkBtn.addEventListener("click", () => {
+      const ids = state.posterPreset === "wishlist"
+        ? Array.from(state.wishlist)
+        : getFilteredConcerts().map(c => c.id);
+      const label = state.posterPreset === "wishlist" ? "已复制我收藏的场次链接" : "已复制当前筛选结果链接";
+      copyShareLink(ids, label);
     });
   }
 
