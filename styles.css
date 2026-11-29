@@ -1370,12 +1370,59 @@ body {
    Mobile Responsive Refinements (Zero Clutter, Breathable)
    ========================================================================== */
 
-/* Header Search Wrap & Categorized Artists & Mobile Matrix */
+/* Header Search Wrap, Sticky Filter Bar & Categorized Artists */
 .header-search-wrap {
   margin-top: 8px;
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.sticky-filter-bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--hairline);
+}
+
+.sticky-filter-bar .filter-strips {
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 5px;
+}
+
+.sticky-right-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.close-search-btn {
+  appearance: none;
+  border: none;
+  background: var(--bg-tint);
+  color: var(--ink-secondary);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 8px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+#searchToggleBtn.active {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.site-header.sheet-open {
+  z-index: 95;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .matrix-mobile-list {
@@ -1431,7 +1478,10 @@ body {
     grid-template-columns: 1fr;
   }
   .poster-preview-pane {
-    order: -1;
+    max-height: 36vh;
+  }
+  #posterCanvas {
+    max-width: 280px;
   }
 }
 
@@ -1607,6 +1657,110 @@ body {
     flex-direction: column;
     gap: 14px;
     padding-top: 6px;
+  }
+  .mob-cal-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .mob-cal-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink-muted);
+    padding-bottom: 2px;
+  }
+  .mob-cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+  }
+  .mob-cal-cell {
+    appearance: none;
+    border: none;
+    background: var(--bg-tint);
+    color: var(--ink);
+    font-family: inherit;
+    border-radius: 9px;
+    padding: 6px 2px;
+    min-height: 54px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 2px;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .mob-cal-cell.ghost {
+    background: transparent;
+    color: var(--ink-muted);
+    opacity: 0.4;
+    cursor: default;
+  }
+  .mob-cal-cell.empty-match {
+    opacity: 0.48;
+  }
+  .mob-cal-cell.active {
+    background: var(--ink);
+    color: var(--bg);
+  }
+  .mob-cal-cell.active .mob-cal-lunar {
+    color: var(--bg);
+    opacity: 0.8;
+  }
+  .mob-cal-num {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+  .mob-cal-lunar {
+    font-size: 9.5px;
+    color: var(--ink-muted);
+    line-height: 1.1;
+  }
+  .mob-cal-dots {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px;
+    margin-top: 2px;
+    min-height: 6px;
+  }
+  .mob-cal-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+  }
+  .mob-cal-dot.coral { background: var(--coral); }
+  .mob-cal-dot.teal { background: var(--teal); }
+  .mob-cal-dot.cobalt { background: var(--cobalt); }
+  .mob-cal-dot.rose { background: var(--rose); }
+  .mob-cal-filter-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--ink-secondary);
+    padding-top: 2px;
+  }
+  .mob-cal-reset-btn {
+    appearance: none;
+    border: none;
+    background: var(--bg-tint);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
   }
   .matrix-mobile-day {
     border-bottom: 1px solid var(--hairline);

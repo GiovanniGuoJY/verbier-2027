@@ -28,7 +28,8 @@
     expandedArtists: new Set(),
     calCollapsed: false,
     calManualOverride: false,
-    posterPreset: "current",
+    matrixDay: "all",
+    posterPreset: "wishlist",
     posterStyle: "ivory-editorial"
   };
 
@@ -352,10 +353,50 @@
 
     html += `</div></div>`;
 
+    const calCells = [
+      { dayNum: 8, date: null, lunar: "" },
+      ...DATA.days.map(d => ({ dayNum: Number(d.date.slice(-2)), date: d.date, lunar: d.lunar.split(" ")[0] })),
+      { dayNum: 19, date: null, lunar: "" },
+      { dayNum: 20, date: null, lunar: "" },
+      { dayNum: 21, date: null, lunar: "" }
+    ];
+
     html += `<div class="matrix-mobile-list">`;
-    DATA.days.forEach(d => {
+    html += `
+      <div class="mob-cal-wrap">
+        <div class="mob-cal-weekdays">
+          <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+        </div>
+        <div class="mob-cal-grid">
+          ${calCells.map(cell => {
+            if (!cell.date) {
+              return `<div class="mob-cal-cell ghost"><span class="mob-cal-num">${cell.dayNum}</span></div>`;
+            }
+            const dayMatches = concerts.filter(c => c.date === cell.date);
+            const isActive = state.matrixDay === cell.date;
+            const dotsHtml = dayMatches.map(c => `<span class="mob-cal-dot ${DATA.venues[c.venue].color}"></span>`).join("");
+            return `
+              <button class="mob-cal-cell ${isActive ? "active" : ""} ${dayMatches.length === 0 ? "empty-match" : ""}" data-matrix-day="${cell.date}">
+                <span class="mob-cal-num">${cell.dayNum}</span>
+                <span class="mob-cal-lunar">${cell.lunar}</span>
+                <div class="mob-cal-dots">${dotsHtml}</div>
+              </button>
+            `;
+          }).join("")}
+        </div>
+        <div class="mob-cal-filter-bar">
+          <span>${state.matrixDay === "all" ? "2027 年 2 月 · 点击日期筛选下方日程" : (() => { const d = DATA.days.find(x => x.date === state.matrixDay); return d ? `已选：${d.label} ${d.weekdayZh}（${d.lunar}）` : ""; })()}</span>
+          ${state.matrixDay !== "all" ? `<button class="mob-cal-reset-btn" data-matrix-day="all">显示全部十日</button>` : ""}
+        </div>
+      </div>
+    `;
+
+    const visibleDays = state.matrixDay === "all" ? DATA.days : DATA.days.filter(d => d.date === state.matrixDay);
+    let renderedCount = 0;
+    visibleDays.forEach(d => {
       const dayItems = concerts.filter(c => c.date === d.date);
       if (dayItems.length === 0) return;
+      renderedCount += dayItems.length;
       html += `
         <div class="matrix-mobile-day">
           <div class="matrix-mobile-day-head">
@@ -378,6 +419,9 @@
         </div>
       `;
     });
+    if (renderedCount === 0) {
+      html += `<div class="empty-state"><h3>当日暂无符合当前筛选条件的演出</h3><p>点击上方其他日期或“显示全部十日”查看。</p></div>`;
+    }
     html += `</div>`;
 
     matrixView.innerHTML = html;
@@ -680,6 +724,14 @@
       return;
     }
 
+    const matrixDayBtn = e.target.closest("[data-matrix-day]");
+    if (matrixDayBtn) {
+      const target = matrixDayBtn.dataset.matrixDay;
+      state.matrixDay = (target === "all" || state.matrixDay === target) ? "all" : target;
+      render();
+      return;
+    }
+
     const detailBtn = e.target.closest("[data-detail]");
     if (detailBtn) {
       openDetailModal(detailBtn.dataset.detail);
@@ -782,6 +834,27 @@
   });
   backToTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
 
+  // Search Icon Toggle
+  const searchToggleBtn = document.getElementById("searchToggleBtn");
+  const searchDrawer = document.getElementById("searchDrawer");
+  const closeSearchBtn = document.getElementById("closeSearchBtn");
+  function setSearchOpen(open) {
+    if (!searchDrawer || !searchToggleBtn) return;
+    searchDrawer.classList.toggle("hidden", !open);
+    searchToggleBtn.classList.toggle("active", open);
+    searchToggleBtn.setAttribute("aria-expanded", String(open));
+    if (open && searchInput) searchInput.focus();
+  }
+  if (searchToggleBtn) {
+    searchToggleBtn.addEventListener("click", () => {
+      const isHidden = searchDrawer && searchDrawer.classList.contains("hidden");
+      setSearchOpen(isHidden);
+    });
+  }
+  if (closeSearchBtn) {
+    closeSearchBtn.addEventListener("click", () => setSearchOpen(false));
+  }
+
   // Mobile Filter Bottom Sheet
   const filterStripsEl = document.getElementById("filterStrips");
   const filterBackdropEl = document.getElementById("filterSheetBackdrop");
@@ -791,6 +864,7 @@
     if (!filterStripsEl || !filterBackdropEl) return;
     filterStripsEl.classList.toggle("open", open);
     filterBackdropEl.classList.toggle("hidden", !open);
+    if (siteHeader) siteHeader.classList.toggle("sheet-open", open);
     if (mobileFilterBtnEl) mobileFilterBtnEl.setAttribute("aria-expanded", String(open));
   }
   if (mobileFilterBtnEl) mobileFilterBtnEl.addEventListener("click", () => setFilterSheetOpen(true));

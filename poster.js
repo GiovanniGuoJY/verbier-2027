@@ -1,4 +1,4 @@
-// Editorial Long Poster Renderer: Grouped by Day, Distinct Cast Band, Bilingual Repertoire, Bottom 10-Day Calendar
+// Editorial Long Poster Renderer: Grouped by Day, Distinct Cast Band, Grey Soloist Notes, Mon–Sun Calendar
 
 window.PosterStudio = (() => {
   const PALETTES = {
@@ -14,8 +14,10 @@ window.PosterStudio = (() => {
       castBg: "rgba(20, 22, 31, 0.045)",
       castInk: "#2D3343",
       castTag: "#6E56CF",
-      calEmptyBg: "rgba(20, 22, 31, 0.03)",
-      calActiveBg: "#FFFFFF",
+      calGhostBg: "rgba(20, 22, 31, 0.02)",
+      calEmptyBg: "rgba(20, 22, 31, 0.045)",
+      calActiveBg: "rgba(20, 22, 31, 0.085)",
+      calActiveStroke: "rgba(20, 22, 31, 0.18)",
       hairline: "rgba(20, 22, 31, 0.11)",
       hairlineStrong: "rgba(20, 22, 31, 0.24)",
       venues: {
@@ -43,8 +45,10 @@ window.PosterStudio = (() => {
       castBg: "rgba(255, 255, 255, 0.065)",
       castInk: "#E2E6F3",
       castTag: "#A78BFA",
-      calEmptyBg: "rgba(255, 255, 255, 0.03)",
-      calActiveBg: "rgba(255, 255, 255, 0.08)",
+      calGhostBg: "rgba(255, 255, 255, 0.015)",
+      calEmptyBg: "rgba(255, 255, 255, 0.035)",
+      calActiveBg: "rgba(255, 255, 255, 0.09)",
+      calActiveStroke: "rgba(255, 255, 255, 0.22)",
       hairline: "rgba(255, 255, 255, 0.12)",
       hairlineStrong: "rgba(255, 255, 255, 0.26)",
       venues: {
@@ -72,8 +76,10 @@ window.PosterStudio = (() => {
       castBg: "rgba(255, 255, 255, 0.09)",
       castInk: "#FAF0FF",
       castTag: "#FDE047",
+      calGhostBg: "rgba(255, 255, 255, 0.02)",
       calEmptyBg: "rgba(255, 255, 255, 0.05)",
-      calActiveBg: "rgba(255, 255, 255, 0.12)",
+      calActiveBg: "rgba(255, 255, 255, 0.13)",
+      calActiveStroke: "rgba(255, 255, 255, 0.28)",
       hairline: "rgba(255, 255, 255, 0.16)",
       hairlineStrong: "rgba(255, 255, 255, 0.32)",
       venues: {
@@ -124,7 +130,6 @@ window.PosterStudio = (() => {
     const blocks = [];
     let h = 0;
 
-    // 1. Time + Venue Badge + Small Title
     blocks.push({
       type: "topRow",
       time: c.time,
@@ -133,7 +138,7 @@ window.PosterStudio = (() => {
     });
     h += 44;
 
-    // 2. Cast Band (distinct visual strip!)
+    // Distinct Cast Band
     const castStr = c.artists.map(a => `${a.roleZh}·${a.zh}`).join("   ");
     ctx.font = "600 20px 'Noto Sans SC', Inter, sans-serif";
     const castLines = wrapText(ctx, castStr, maxW - 36);
@@ -141,26 +146,40 @@ window.PosterStudio = (() => {
     blocks.push({ type: "cast", lines: castLines, boxH: castBoxH });
     h += castBoxH + 20;
 
-    // 3. Repertoire (airy, clear composer + work + subtle foreign title)
+    // Repertoire (with separate grey soloist notes!)
     c.program.forEach(p => {
       if (p.intermission) {
         blocks.push({ type: "intermission" });
         h += 32;
         return;
       }
-      const zhLine = `${p.composerZh}：${p.workZh}${p.noteZh ? `（${p.noteZh}）` : ""}`;
+      const workMain = `${p.composerZh}：${p.workZh}`;
+      const noteText = p.noteZh ? `（${p.noteZh}）` : "";
+
       ctx.font = "600 22px 'Noto Sans SC', Inter, sans-serif";
-      const zhWrapped = wrapText(ctx, zhLine, maxW - 24);
+      const mainWrapped = wrapText(ctx, workMain, maxW - 24);
+      const lastMainLine = mainWrapped[mainWrapped.length - 1] || "";
+      const lastMainW = ctx.measureText(lastMainLine).width;
+
+      ctx.font = "400 19px 'Noto Sans SC', Inter, sans-serif";
+      const noteInlineFits = noteText && (lastMainW + ctx.measureText(noteText).width <= maxW - 24);
+      const noteWrapped = noteText && !noteInlineFits ? wrapText(ctx, noteText, maxW - 24) : [];
 
       const enLine = `${p.composerEn}: ${p.workEn}`;
       ctx.font = "400 17px Inter, 'Noto Sans SC', sans-serif";
       const enWrapped = wrapText(ctx, enLine, maxW - 24);
 
-      blocks.push({ type: "work", zhWrapped, enWrapped });
-      h += zhWrapped.length * 30 + enWrapped.length * 23 + 14;
+      blocks.push({
+        type: "work",
+        mainWrapped,
+        noteText: noteInlineFits ? noteText : "",
+        lastMainW,
+        noteWrapped,
+        enWrapped
+      });
+      h += mainWrapped.length * 30 + noteWrapped.length * 25 + enWrapped.length * 23 + 14;
     });
 
-    // 4. Subtle footer info
     const infoText = `${c.durationZh}  ·  票价 ¥ ${c.prices}`;
     ctx.font = "400 17px 'Noto Sans SC', Inter, sans-serif";
     const infoLines = wrapText(ctx, infoText, maxW - 24);
@@ -199,64 +218,110 @@ window.PosterStudio = (() => {
     ctx.fillRect(0, 0, w, 10);
   }
 
+  // Traditional Mon–Sun 7-Column Calendar View (Feb 8 – Feb 21, 2027)
   function drawBottomCalendar(ctx, w, startY, pal, targetConcerts, days, venues) {
     const pad = 64;
+    const innerW = w - pad * 2;
+
+    // Section Title
     ctx.fillStyle = pal.ink;
-    ctx.font = "700 28px 'Noto Sans SC', Inter, sans-serif";
-    ctx.fillText("观演十日历 · 一眼看清出行日程", pad, startY + 24);
+    ctx.font = "700 26px 'Noto Sans SC', Inter, sans-serif";
+    ctx.fillText("观演日历 · 2027年2月", pad, startY + 26);
 
-    const gridY = startY + 46;
-    const cols = 5;
-    const gap = 12;
-    const cellW = (w - pad * 2 - gap * (cols - 1)) / cols;
+    const weekHeaders = ["一", "二", "三", "四", "五", "六", "日"];
+    const cols = 7;
+    const gap = 8;
+    const cellW = (innerW - gap * (cols - 1)) / cols;
     const cellH = 112;
+    const headerY = startY + 56;
 
-    days.forEach((d, idx) => {
-      const col = idx % cols;
-      const row = Math.floor(idx / cols);
+    // Weekday Headers (Mon -> Sun)
+    ctx.font = "600 16px 'Noto Sans SC', Inter, sans-serif";
+    weekHeaders.forEach((wh, idx) => {
+      const x = pad + idx * (cellW + gap);
+      ctx.fillStyle = idx >= 5 ? pal.venues.grand : pal.inkMuted;
+      const tw = ctx.measureText(wh).width;
+      ctx.fillText(wh, x + (cellW - tw) / 2, headerY);
+    });
+
+    // 14 cells: Feb 8 (Mon) to Feb 21 (Sun)
+    const calendarCells = [
+      { dayNum: "8", date: "2027-02-08", inFestival: false },
+      { dayNum: "9", date: "2027-02-09", inFestival: true },
+      { dayNum: "10", date: "2027-02-10", inFestival: true },
+      { dayNum: "11", date: "2027-02-11", inFestival: true },
+      { dayNum: "12", date: "2027-02-12", inFestival: true },
+      { dayNum: "13", date: "2027-02-13", inFestival: true },
+      { dayNum: "14", date: "2027-02-14", inFestival: true },
+      { dayNum: "15", date: "2027-02-15", inFestival: true },
+      { dayNum: "16", date: "2027-02-16", inFestival: true },
+      { dayNum: "17", date: "2027-02-17", inFestival: true },
+      { dayNum: "18", date: "2027-02-18", inFestival: true },
+      { dayNum: "19", date: "2027-02-19", inFestival: false },
+      { dayNum: "20", date: "2027-02-20", inFestival: false },
+      { dayNum: "21", date: "2027-02-21", inFestival: false }
+    ];
+
+    const gridY = headerY + 14;
+    calendarCells.forEach((cell, idx) => {
+      const col = idx % 7;
+      const row = Math.floor(idx / 7);
       const x = pad + col * (cellW + gap);
       const y = gridY + row * (cellH + gap);
 
-      const dayConcerts = targetConcerts.filter(c => c.date === d.date);
+      const dayMeta = days.find(d => d.date === cell.date);
+      const dayConcerts = cell.inFestival ? targetConcerts.filter(c => c.date === cell.date) : [];
       const hasConcert = dayConcerts.length > 0;
 
-      ctx.fillStyle = hasConcert ? pal.calActiveBg : pal.calEmptyBg;
-      roundRect(ctx, x, y, cellW, cellH, 12);
+      ctx.fillStyle = !cell.inFestival
+        ? pal.calGhostBg
+        : (hasConcert ? pal.calActiveBg : pal.calEmptyBg);
+      roundRect(ctx, x, y, cellW, cellH, 10);
       ctx.fill();
 
       if (hasConcert) {
-        ctx.strokeStyle = pal.hairline;
+        ctx.strokeStyle = pal.calActiveStroke;
         ctx.lineWidth = 1.5;
         ctx.stroke();
       }
 
-      // Day Label
-      ctx.fillStyle = hasConcert ? pal.ink : pal.inkMuted;
-      ctx.font = "700 21px Inter, 'Noto Sans SC', sans-serif";
-      ctx.fillText(d.label, x + 12, y + 28);
+      // Day number + subtle lunar
+      ctx.fillStyle = !cell.inFestival
+        ? pal.hairlineStrong
+        : (hasConcert ? pal.ink : pal.inkMuted);
+      ctx.font = "700 20px Inter, sans-serif";
+      ctx.fillText(cell.dayNum, x + 10, y + 26);
 
-      ctx.fillStyle = pal.inkMuted;
-      ctx.font = "500 15px 'Noto Sans SC', sans-serif";
-      ctx.fillText(`${d.weekdayZh} ${d.lunar.split(" ")[0]}`, x + 68, y + 27);
+      if (dayMeta) {
+        ctx.fillStyle = pal.inkMuted;
+        ctx.font = "400 13px 'Noto Sans SC', sans-serif";
+        const lunarShort = dayMeta.lunar.split(" ")[0];
+        ctx.fillText(lunarShort, x + 40, y + 25);
+      }
 
-      // Selected Concerts Dots + Time
-      let py = y + 52;
+      // Concert time pills inside day cell
+      let py = y + 48;
       dayConcerts.slice(0, 3).forEach(c => {
         const vc = pal.venues[c.venue] || pal.venues.grand;
+        const vSoft = pal.venuesSoft[c.venue] || pal.venuesSoft.grand;
+        ctx.fillStyle = vSoft;
+        roundRect(ctx, x + 8, py - 14, cellW - 16, 20, 5);
+        ctx.fill();
+
         ctx.fillStyle = vc;
         ctx.beginPath();
-        ctx.arc(x + 17, py - 5, 5, 0, Math.PI * 2);
+        ctx.arc(x + 17, py - 4, 3.5, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.fillStyle = pal.ink;
-        ctx.font = "600 16px Inter, 'Noto Sans SC', sans-serif";
-        ctx.fillText(`${c.time} ${venues[c.venue].shortZh}`, x + 28, py);
-        py += 22;
+        ctx.font = "600 14px Inter, sans-serif";
+        ctx.fillText(c.time, x + 26, py + 1);
+        py += 23;
       });
       if (dayConcerts.length > 3) {
         ctx.fillStyle = pal.inkMuted;
-        ctx.font = "500 14px 'Noto Sans SC', sans-serif";
-        ctx.fillText(`+${dayConcerts.length - 3} 场`, x + 28, py - 2);
+        ctx.font = "500 12px 'Noto Sans SC', sans-serif";
+        ctx.fillText(`+${dayConcerts.length - 3} 场`, x + 12, py - 2);
       }
     });
 
@@ -281,9 +346,8 @@ window.PosterStudio = (() => {
 
     mCtx.font = "700 48px 'Noto Sans SC', Inter, sans-serif";
     const headerTitleLines = wrapText(mCtx, titleZh, innerW);
-    const headerH = 90 + headerTitleLines.length * 60 + 58;
+    const headerH = 132 + headerTitleLines.length * 60 + 68;
 
-    // Group concerts by Day so we never repeat the same date!
     const dayGroups = [];
     data.days.forEach(d => {
       const list = targetConcerts.filter(c => c.date === d.date);
@@ -297,7 +361,7 @@ window.PosterStudio = (() => {
       bodyH = 180;
     } else {
       dayGroups.forEach(g => {
-        bodyH += 56; // Day header
+        bodyH += 56;
         g.concertLayouts.forEach(cl => {
           bodyH += cl.height + 28;
         });
@@ -305,9 +369,9 @@ window.PosterStudio = (() => {
       });
     }
 
-    const calSectionH = 310;
+    const calSectionH = 330;
     const footerH = 96;
-    const totalH = Math.max(920, headerH + bodyH + calSectionH + footerH);
+    const totalH = Math.max(940, headerH + bodyH + calSectionH + footerH);
 
     canvas.width = w;
     canvas.height = totalH;
@@ -344,11 +408,10 @@ window.PosterStudio = (() => {
     if (dayGroups.length === 0) {
       ctx.fillStyle = pal.inkMuted;
       ctx.font = "600 26px 'Noto Sans SC', Inter, sans-serif";
-      ctx.fillText("当前范围内暂无场次，请先在网页中筛选或点击 ☆ 收藏演出。", pad, curY + 70);
+      ctx.fillText("还没有收藏任何场次，请先点击演出右上角的 ☆ 收藏。", pad, curY + 70);
       curY += 180;
     } else {
       dayGroups.forEach(g => {
-        // Day Header
         ctx.fillStyle = pal.ink;
         ctx.font = "700 32px 'Noto Sans SC', Inter, sans-serif";
         ctx.fillText(g.day.label, pad, curY + 30);
@@ -371,7 +434,6 @@ window.PosterStudio = (() => {
           const vc = pal.venues[c.venue] || pal.venues.grand;
           const vSoft = pal.venuesSoft[c.venue] || pal.venuesSoft.grand;
 
-          // Left venue color stripe
           ctx.fillStyle = vc;
           ctx.fillRect(pad, curY + 4, 5, cl.height - 8);
 
@@ -380,13 +442,11 @@ window.PosterStudio = (() => {
 
           cl.blocks.forEach(b => {
             if (b.type === "topRow") {
-              // Bold Time
               ctx.fillStyle = pal.ink;
               ctx.font = "700 28px Inter, sans-serif";
               ctx.fillText(b.time, x0, cy + 28);
               const timeW = ctx.measureText(b.time).width;
 
-              // Colored Venue Pill
               ctx.font = "700 18px 'Noto Sans SC', sans-serif";
               const vw = ctx.measureText(b.venueName).width + 22;
               ctx.fillStyle = vSoft;
@@ -395,16 +455,13 @@ window.PosterStudio = (() => {
               ctx.fillStyle = vc;
               ctx.fillText(b.venueName, x0 + timeW + 25, cy + 24);
 
-              // Small muted title on the right / after pill if fits
               const titleX = x0 + timeW + 14 + vw + 14;
               const remW = w - pad - titleX;
               if (remW > 120) {
                 ctx.fillStyle = pal.inkMuted;
                 ctx.font = "500 18px 'Noto Sans SC', sans-serif";
                 let t = b.titleZh;
-                while (ctx.measureText(t).width > remW && t.length > 4) {
-                  t = t.slice(0, -1);
-                }
+                while (ctx.measureText(t).width > remW && t.length > 4) t = t.slice(0, -1);
                 if (t !== b.titleZh) t += "…";
                 ctx.fillText(t, titleX, cy + 24);
               }
@@ -437,12 +494,27 @@ window.PosterStudio = (() => {
               ctx.arc(x0 + 5, cy + 14, 3.5, 0, Math.PI * 2);
               ctx.fill();
 
-              ctx.fillStyle = pal.ink;
-              ctx.font = "600 22px 'Noto Sans SC', Inter, sans-serif";
-              b.zhWrapped.forEach(line => {
+              b.mainWrapped.forEach((line, lIdx) => {
+                ctx.fillStyle = pal.ink;
+                ctx.font = "600 22px 'Noto Sans SC', Inter, sans-serif";
                 ctx.fillText(line, x0 + 18, cy + 20);
+                // Append inline grey soloist note on the last line if it fits
+                if (lIdx === b.mainWrapped.length - 1 && b.noteText) {
+                  ctx.fillStyle = pal.inkMuted;
+                  ctx.font = "400 19px 'Noto Sans SC', Inter, sans-serif";
+                  ctx.fillText(b.noteText, x0 + 18 + b.lastMainW, cy + 20);
+                }
                 cy += 30;
               });
+
+              if (b.noteWrapped && b.noteWrapped.length > 0) {
+                ctx.fillStyle = pal.inkMuted;
+                ctx.font = "400 19px 'Noto Sans SC', Inter, sans-serif";
+                b.noteWrapped.forEach(line => {
+                  ctx.fillText(line, x0 + 18, cy + 18);
+                  cy += 25;
+                });
+              }
 
               ctx.fillStyle = pal.inkMuted;
               ctx.font = "400 17px Inter, 'Noto Sans SC', sans-serif";
@@ -476,7 +548,7 @@ window.PosterStudio = (() => {
       });
     }
 
-    // Bottom 10-Day Calendar Summary!
+    // Bottom Mon–Sun Calendar Summary
     drawBottomCalendar(ctx, w, curY, pal, targetConcerts, data.days, data.venues);
 
     // Footer
